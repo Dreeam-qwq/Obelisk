@@ -10,15 +10,24 @@ from integration import finish
 APP = Path(__file__).resolve().parent / ".build/CameraLab.app/Contents/MacOS/CameraLab"
 
 
-def launch(lab, name):
+def launch(lab, name, via_cmd):
     env = dict(HOME=str(lab), PATH="/usr/bin:/bin", OBELISK_LIBRARY_DIRECTORY=str(lab / "Library"))
-    return sp.Popen(["/bin/bash", "-c", 'read -r CAMERA || exit 1; export CAMERA; exec /bin/bash run.sh'],
-                    cwd=lab / name, stdin=sp.PIPE, env=env)
+    script = (lab / name / "run.sh").read_text()
+    if via_cmd:
+        # cmd.exe launches the probe as a separate Wine client, reparented to launchd.
+        assert "wine /opt/game/probe.exe;" in script
+        script = script.replace("wine /opt/game/probe.exe;", r"wine cmd.exe /c Z:\\opt\\game\\probe.exe;")
+    return sp.Popen(["/bin/bash", "-c", 'read -r CAMERA || exit 1; export CAMERA; exec /bin/bash -c "$1" run.sh',
+                     "camera-wrapper", script], cwd=lab / name, stdin=sp.PIPE, env=env, process_group=0)
 
 
 def test(lab, mode):
     engine = lab / "Library/Voile/current/linux/engine/fexdarwin-run"
-    game = launch(lab, "m1")
+    via_cmd = mode == "reparented"
+    if via_cmd:
+        assert os.getsid(0) == os.getpid()
+        mode = "normal"
+    game = launch(lab, "m1", via_cmd)
     host = other = None
     try:
         host = sp.Popen([APP, str(game.pid), engine, mode], stdout=sp.PIPE, text=True)
@@ -29,7 +38,7 @@ def test(lab, mode):
         endpoint = host.stdout.readline()
         assert endpoint.startswith("/private/tmp/obelisk-camera-")
         if mode == "normal":
-            other = launch(lab, "other")
+            other = launch(lab, "other", via_cmd)
             other.stdin.write(endpoint.encode())
             other.stdin.close()
         game.stdin.write(endpoint.encode())
@@ -53,7 +62,7 @@ def test(lab, mode):
             assert "starts=1 stops=1" in result
         else:
             assert status == 4 and "starts=1 stops=1" in result
-        print("PASS", mode, result, flush=True)
+        print("PASS", "reparented" if via_cmd else mode, result, flush=True)
     finally:
         for process in (other, game, host):
             if process is not None:
@@ -66,6 +75,9 @@ if __name__ == "__main__":
     lab = Path(sys.argv[1]).resolve(strict=True)
     if lab.parent != Path("/private/tmp") or not lab.name.startswith("camera-") or lab.stat().st_uid != os.getuid():
         sys.exit("Expected a private camera lab")
-    for mode in sys.argv[2:] or ("cancel", "wrong-birth", "normal", "denied", "busy", "restricted",
+    # Mirror detach_supervisor(): a private session, with sibling games in distinct groups.
+    if os.getsid(0) != os.getpid():
+        sys.exit(sp.run([sys.executable, "-B", *sys.argv], start_new_session=True).returncode)
+    for mode in sys.argv[2:] or ("cancel", "wrong-birth", "normal", "reparented", "denied", "busy", "restricted",
                                "stop", "detach", "unplug", "timeout", "sleep", "quit", "crash"):
         test(lab, mode)

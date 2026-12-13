@@ -789,7 +789,7 @@ async fn run<L: Launch>(
         .get()
         .and_then(Option::as_ref)
         .map(crate::wine::Config::log_header);
-    let helper = exec::Helper::new(
+    let mut helper = exec::Helper::new(
         &prepared.helper,
         &prepared.environment,
         exec::Admission::of(&target, log_header),
@@ -801,6 +801,9 @@ async fn run<L: Launch>(
         session.check()?;
         if let Some(cloud) = cloud.as_mut() {
             cloud.started()?;
+        }
+        if session.state.lock().unwrap().camera.is_some() {
+            helper.own_process_group();
         }
         let mut game = helper.spawn()?;
         {

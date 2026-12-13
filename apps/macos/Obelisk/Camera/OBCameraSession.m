@@ -6,6 +6,7 @@
 #import <sys/socket.h>
 #import <sys/proc.h>
 #import <sys/un.h>
+#import <unistd.h>
 
 static uint64_t now(void) { return clock_gettime_nsec_np(CLOCK_MONOTONIC); }
 
@@ -19,15 +20,20 @@ static BOOL alive(OBCameraProcess process, pid_t parent)
         info.pbi_start_tvusec == process.microseconds;
 }
 
-// Supervisor game-exec may share a Darwin session with unrelated games.
-// Pin the admitted wrapper's process tree, not a shared session or UID.
-static BOOL descendant(pid_t pid, pid_t leader)
+// Wine can reparent a Windows child to launchd. Only the admitted game
+// leads this process group inside its supervisor's private setsid() session.
+static BOOL belongsToGame(pid_t peer, pid_t leader, pid_t supervisor)
 {
+    pid_t pid = peer;
     for (int i = 0; i < 64 && pid > 1; i++) {
         struct proc_bsdinfo info;
         if (proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info) ||
             info.pbi_uid != getuid() || info.pbi_status == SZOMB) return NO;
         if (info.pbi_ppid == (uint32_t)leader) return YES;
+        if (info.pbi_ppid == 1)
+            return getpgid(leader) == leader && getpgid(peer) == leader &&
+                   getsid(supervisor) == supervisor && getsid(leader) == supervisor &&
+                   getsid(peer) == supervisor;
         pid = info.pbi_ppid;
     }
     return NO;
@@ -51,7 +57,7 @@ static NSData *engineHash(NSString *engine)
     return digest;
 }
 
-static BOOL allowed(int fd, pid_t leader, const char *engine, NSData *expected)
+static BOOL allowed(int fd, pid_t leader, pid_t supervisor, const char *engine, NSData *expected)
 {
     audit_token_t token;
     socklen_t length = sizeof(token);
@@ -63,7 +69,7 @@ static BOOL allowed(int fd, pid_t leader, const char *engine, NSData *expected)
         getsockopt(fd, SOL_LOCAL, LOCAL_PEERTOKEN, &token, &length) || length != sizeof(token)) return NO;
     length = sizeof(pid);
     if (getsockopt(fd, SOL_LOCAL, LOCAL_PEERPID, &pid, &length) || length != sizeof(pid) ||
-        !descendant(pid, leader) || proc_pidpath_audittoken(&token, path, sizeof(path)) <= 0 ||
+        !belongsToGame(pid, leader, supervisor) || proc_pidpath_audittoken(&token, path, sizeof(path)) <= 0 ||
         strcmp(path, engine)) return NO;
     if (!expected) return YES; // Already checked this connection's signature at accept.
     NSDictionary *attributes = @{(__bridge NSString *)kSecGuestAttributeAudit:
@@ -138,7 +144,7 @@ static BOOL header(int fd, uint8_t op, uint32_t length)
         self.state = OBCameraFailed;
         return NO;
     }
-    if (!self.valid || !allowed(stream, _game.pid, _engine.fileSystemRepresentation, nil) ||
+    if (!self.valid || !allowed(stream, _game.pid, _supervisor.pid, _engine.fileSystemRepresentation, nil) ||
         now() >= deadline || !header(stream, 'F', OBFrameBytes)) return NO;
     for (size_t sent = 0; sent < OBFrameBytes;) {
         if (!self.valid || now() >= deadline) return NO;
@@ -168,7 +174,7 @@ static BOOL header(int fd, uint8_t op, uint32_t length)
         if (n < 0 || !self.valid) break;
         if (stream >= 0 && (fds[1].revents || now() >= idle)) {
             if (now() < idle && fds[1].revents && request(stream) == 'F' &&
-                allowed(stream, _game.pid, _engine.fileSystemRepresentation, nil) && self.valid) {
+                allowed(stream, _game.pid, _supervisor.pid, _engine.fileSystemRepresentation, nil) && self.valid) {
                 if (!held) held = !dispatch_semaphore_wait(exclusive, DISPATCH_TIME_NOW);
                 if (!held) self.state = OBCameraBusy;
                 else {
@@ -196,7 +202,7 @@ static BOOL header(int fd, uint8_t op, uint32_t length)
         if (fd < 0) continue;
         int yes = 1;
         struct timeval timeout = {.tv_usec = 150000};
-        if (allowed(fd, _game.pid, _engine.fileSystemRepresentation, digest) &&
+        if (allowed(fd, _game.pid, _supervisor.pid, _engine.fileSystemRepresentation, digest) &&
             !setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &yes, sizeof(yes)) &&
             !setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) &&
             !setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout))) {

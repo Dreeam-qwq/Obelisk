@@ -341,6 +341,14 @@ fn camera_mount_is_one_shot_live_only_and_bound_to_the_launch_and_account() {
         let running = run.until(|r| r.phase == Phase::Running);
         assert!(running.game.is_some());
         assert_eq!(running.camera.is_some(), grant == Some("lease"));
+        let pid = running.game.as_ref().unwrap().pid;
+        let group = std::process::Command::new("/bin/ps")
+            .args(["-p", &pid.to_string(), "-o", "pgid="])
+            .output()
+            .unwrap();
+        assert!(group.status.success());
+        let pgid = std::str::from_utf8(&group.stdout).unwrap().trim();
+        assert_eq!(pgid == pid.to_string(), grant == Some("lease"));
         assert_eq!(
             fs::read_to_string(run.directory.join("mounted")).unwrap(),
             (grant == Some("lease")).to_string()

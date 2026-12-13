@@ -184,6 +184,11 @@ impl Helper {
         })
     }
 
+    /// Keep Wine children identifiable even if their original parent exits.
+    pub(crate) fn own_process_group(&mut self) {
+        self.command.process_group(0);
+    }
+
     /// Spawns the helper, which waits for its admission.
     pub(crate) fn spawn(self) -> Result<Child, Error> {
         let child = tokio::process::Command::from(self.command)

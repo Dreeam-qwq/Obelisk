@@ -101,9 +101,11 @@ with a fake source, without requesting TCC access or discovering devices.
    infer the PIDs from a game name, the frontmost window or guest data.
 3. The worker rechecks PID/UID/birth time and parentage, and pins the FEX
    executable path and CodeDirectory hash against the kernel peer audit token.
-   An unrelated guest in the **same Darwin session** gets no device. Orphaned
-   guest processes which no longer descend from the admitted wrapper are
-   refused. This is not a sandbox between components inside one game.
+   Wine clients launched by a Windows child process may be reparented to
+   launchd. For those clients only, require both the admitted wrapper's own
+   process group and its live supervisor's private Darwin session. A sibling
+   guest in the same session gets no device. This is not a sandbox between
+   components inside one game.
 4. Query and reserve do not open the camera. First pull starts capture on the
    worker. At most one source streams at a time. AVFoundation drops late
    frames; only the latest BGRA buffer is held. The connection sets rotation
@@ -131,7 +133,9 @@ bash build-native.sh
 python3 -B native.py /private/tmp/camera-XXXXXXXX  # path printed by integration.py
 ```
 
-The launcher supplies synthetic supervisor identities. Tests cover padded
+Use Python 3.11+ for the native lab. The launcher supplies synthetic supervisor
+identities. The reparented case uses Windows cmd.exe to launch the probe
+and a competing guest in another process group. Tests cover padded
 rows, letterboxing, asymmetric quadrants, ten start/stop cycles, simultaneous
 guests, stale identity, cancellation, denial, restriction, busy, frame timeout,
 unplug, stop, detachment, sleep, quit and wrapper death after streaming.
