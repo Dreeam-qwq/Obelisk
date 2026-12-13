@@ -4,7 +4,11 @@ enum AppIdentity {
     // Keep the display name independent of storage identifiers for a future rename.
     static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Obelisk FX"
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+    #if OBELISK_DEV_BUILD
+    static let storageIdentifier = "local.obelisk.fx.dev"
+    #else
     static let storageIdentifier = "com.zagrios.obelisk"
+    #endif
     /// Obelisk FX's fork repository on GitHub.
     static let repository = URL(string: "https://github.com/SpecialOperations/Obelisk")!
     /// The upstream Obelisk repository this fork is based on.

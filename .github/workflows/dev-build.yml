@@ -1,0 +1,56 @@
+name: Dev Build
+
+on:
+  push:
+    branches: [dev/fx]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_BUILD_JOBS: '3'
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare Apple silicon and Intel targets
+        run: |
+          xcodebuild -version
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
+          rustc -V
+          command -v protoc >/dev/null || brew install protobuf
+          protoc --version
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: dev-cargo-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/steam-native/Cargo.lock') }}
+          restore-keys: dev-cargo-${{ runner.arch }}-
+      - name: Test runtime and UniFFI
+        run: cargo test --locked -p game-runtime -p obelisk-bridge --lib
+      - name: Build and verify ad-hoc Debug app
+        run: bash scripts/dev-build.sh
+      - name: Test camera consent with synthetic devices only
+        run: bash scripts/camera-lab/test-control.sh "$PWD/target/aarch64-apple-darwin/debug"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Obelisk-FX-Dev-arm64-${{ github.sha }}
+          path: |
+            build/dev/Obelisk-FX-Dev.zip
+            build/dev/SHA256SUMS
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
