@@ -1,0 +1,31 @@
+--- probe.c
++++ probe.c
+@@ -71,6 +71,7 @@
+     TRY(IGraphBuilder_AddFilter(graph,sink,L"Null"));
+     TRY(ICaptureGraphBuilder2_RenderStream(builder,&PIN_CATEGORY_CAPTURE,&MEDIATYPE_Video,(IUnknown*)src,grab,sink));
+     TRY(IGraphBuilder_QueryInterface(graph,&IID_IMediaControl,(void**)&ctl));
++    for(int round=0;round<10;round++) {
+     TRY(IMediaControl_Run(ctl));
+     logline("Capture running\n");
+     int changed=0;
+@@ -80,6 +81,12 @@
+         LONG size=sizeof(pixels);
+         if(ISampleGrabber_GetCurrentBuffer(samples,&size,pixels)==S_OK && size==sizeof(pixels)) {
+             unsigned hash=0;
++            if ((pixels[0]&0xffffff00u)!=0xff351100u ||
++                (pixels[639]&0xffffff00u)!=0xff355300u ||
++                (pixels[479*640]&0xffffff00u)!=0xffa71100u ||
++                (pixels[480*640-1]&0xffffff00u)!=0xffa75300u) {
++                logline("FAIL: RGB32 channel order or orientation\n"); ExitProcess(7);
++            }
+             for(int j=0;j<640*480;j+=229) {
+                 if(((unsigned)pixels[j]>>24)!=255) ExitProcess(6);
+                 hash=hash*31u+(unsigned)pixels[j];
+@@ -91,5 +98,7 @@
+     TRY(IMediaControl_Stop(ctl));
+     if(changed<10) { logline("FAIL: insufficient distinct frames\n"); ExitProcess(4); }
+     logline("PASS: 10 changing RGB32 frames at 640x480\n");
++    Sleep(750);
++    }
+     ExitProcess(0);
+ }

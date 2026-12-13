@@ -72,6 +72,27 @@ On either engine, for an Xbox game alone, each a path as the unix side of that e
 - `wineserver -p0` and `wineserver -w`
 - `--bind /run/obelisk-session=<folder>`, the folder an Xbox Game session shares with its game: the guest reads the unsealed programs there and connects to the socket it holds
 
+### Optional Linux camera transport (development)
+
+No contract bump. A matched release may advertise `linux.camera` in
+`runtime.json`: `protocol: 1` and `sha256`, the ordered hashes of the stripped
+x86_64 Unix avicap32.so and qcap.so, then the x86_64 Windows avicap32.dll and
+qcap.dll. Missing or mismatched components disable the feature, not the game.
+The capability is neither a replacement for release signature verification nor
+consent. Only a separately authorized session may expose
+`/run/obelisk-camera/v1.sock`. See [the isolated tests](../scripts/camera-lab/README.md).
+
+A request is eight bytes: ASCII `OCAM`, version byte 1, one opcode, two zero
+bytes. Success echoes all eight bytes and a little-endian uint32 payload size.
+Reject by closing. `Q` queries availability without capture on a short connection;
+`S` reserves a stream without capture. Both replies have length zero. Each `F`
+on the reserved connection requests **one** bottom-up 640×480 BGR24 frame
+(921600 bytes). Wine expands this to opaque RGB32 with a 333333 × 100 ns interval.
+No unsolicited frames. Query/reserve replies have a 250 ms deadline, frames 3 s.
+The synthetic host releases the stream on disconnect or after 350 ms without
+another pull, including Stop without filter destruction. This is not the legacy
+prefix socket protocol.
+
 ### The Steam bridge
 
 - Voile's ntdll sends the exports of `steamclient(64).dll` to lsteamclient.

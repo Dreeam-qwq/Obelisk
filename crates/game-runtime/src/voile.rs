@@ -145,6 +145,44 @@ pub fn linux_runtime(root: &Path) -> Option<PathBuf> {
     has_engine(&linux).then_some(linux)
 }
 
+/// Camera transport v1 in the selected Linux engine's own Wine. This is a
+/// compatibility check, not authorization. Never use it for a Proton variant.
+pub fn supports_linux_camera(linux: &Path) -> bool {
+    let Some(root) = linux.parent() else {
+        return false;
+    };
+    if linux.file_name() != Some(LINUX.as_ref()) || !has_engine(linux) {
+        return false;
+    }
+    let Ok(bytes) = fs::read(root.join(MANIFEST)) else {
+        return false;
+    };
+    let Ok(data) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+        return false;
+    };
+    let camera = &data["linux"]["camera"];
+    if data["contract"] != contract() || camera["protocol"] != 1 {
+        return false;
+    }
+    let Some(expected) = camera["sha256"].as_array() else {
+        return false;
+    };
+    // The same order as Voile's camera_manifest, after stripping.
+    let modules = [
+        "x86_64-unix/avicap32.so",
+        "x86_64-unix/qcap.so",
+        "x86_64-windows/avicap32.dll",
+        "x86_64-windows/qcap.dll",
+    ];
+    expected.len() == modules.len()
+        && modules.iter().zip(expected).all(|(module, hash)| {
+            let path = linux.join("wine/lib/wine").join(module);
+            path.is_file()
+                && !path.is_symlink()
+                && crate::sha(&path).is_ok_and(|actual| hash == &actual)
+        })
+}
+
 /// The engine and the Wine it runs.
 fn has_engine(runtime: &Path) -> bool {
     runtime.join("engine/fexdarwin-run").is_file() && runtime.join("wine/bin/wine").exists()

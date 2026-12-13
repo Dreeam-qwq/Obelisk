@@ -583,3 +583,40 @@ fn a_beta_the_feed_no_longer_lists_is_still_left_without_beta_releases() {
     );
     assert_eq!(runtime(root), Some(root.join("v1.0.0-3.beta1")));
 }
+
+#[test]
+fn camera_v1_requires_a_matching_wine_pair_but_not_for_normal_launches() {
+    let dir = tempfile::tempdir().unwrap();
+    let runtime = dir.path().join("current");
+    let linux = runtime.join("linux");
+    for (path, content) in [
+        ("engine/fexdarwin-run", "engine"),
+        ("wine/bin/wine", "wine"),
+        ("wine/lib/wine/x86_64-unix/avicap32.so", "a"),
+        ("wine/lib/wine/x86_64-unix/qcap.so", "b"),
+        ("wine/lib/wine/x86_64-windows/avicap32.dll", "c"),
+        ("wine/lib/wine/x86_64-windows/qcap.dll", "d"),
+    ] {
+        let path = linux.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, content).unwrap();
+    }
+    let manifest = runtime.join(MANIFEST);
+    fs::write(&manifest, r#"{"contract":1,"version":"dev"}"#).unwrap();
+    assert!(!supports_linux_camera(&linux));
+    let hashes = ["a", "b", "c", "d"].map(|s| format!("{:x}", Sha256::digest(s)));
+    for (protocol, supported) in [(2, false), (1, true)] {
+        let data = serde_json::json!({
+            "contract": contract(), "version": "dev",
+            "linux": {"camera": {"protocol": protocol, "sha256": hashes}}
+        });
+        fs::write(&manifest, data.to_string()).unwrap();
+        assert_eq!(supports_linux_camera(&linux), supported);
+    }
+    let module = linux.join("wine/lib/wine/x86_64-unix/qcap.so");
+    fs::write(&module, b"other overlay").unwrap();
+    assert!(!supports_linux_camera(&linux));
+    fs::remove_file(module).unwrap();
+    assert!(!supports_linux_camera(&linux));
+    assert_eq!(linux_runtime(dir.path()), Some(linux));
+}
