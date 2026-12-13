@@ -79,7 +79,9 @@ pub enum Error {
     Launch(crate::launch::Error),
 }
 impl From<std::io::Error> for Error {
-    fn from(_: std::io::Error) -> Self {
+    #[track_caller]
+    fn from(error: std::io::Error) -> Self {
+        crate::diagnostics::storage_failed(&error);
         Self::Storage
     }
 }
@@ -230,6 +232,7 @@ pub fn prepare(
         config: Config {
             app_id,
             cloud_save_roots: vec![install.to_owned()],
+            installed: None,
             helpers: locations.helpers.clone(),
             package: locations.steam_runtime_package.clone(),
             cache: locations.steam_runtime_cache.clone(),

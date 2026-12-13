@@ -19,6 +19,8 @@ final class AppModel {
     let gog: AccountList<GogModel>
     let xbox: AccountList<XboxModel>
     let custom: CustomGamesModel
+    /// The games and applications the player added, from no storefront.
+    let added: AddedProgramsModel
     /// The in-game overlay, over whichever storefront's game runs.
     let overlay: GameOverlayController
     /// Tells every Steam account's invitations while no game shows the overlay.
@@ -96,7 +98,7 @@ final class AppModel {
     /// every slot `epic` does not stand for: tests pass the ones they drive.
     init(directory: URL = AppIdentity.libraryDirectory, defaults: UserDefaults = .standard,
          defaultsDomain: String = Bundle.main.bundleIdentifier ?? AppIdentity.storageIdentifier, steam: SteamModel? = nil,
-         epic: EpicModel? = nil, gog: GogModel? = nil, xbox: XboxModel? = nil,
+         epic: EpicModel? = nil, gog: GogModel? = nil, xbox: XboxModel? = nil, added: AddedProgramsModel? = nil,
          makeEpic: (@MainActor (AccountSlot) -> EpicModel)? = nil,
          custom: CustomGamesModel? = nil,
          downloads: DownloadsModel? = nil,
@@ -141,6 +143,7 @@ final class AppModel {
             XboxModel(directory: directory, slot: slot, gameSessions: xboxSessions, libraryCache: libraryCache)
         }
         self.custom = custom ?? CustomGamesModel(directory: directory)
+        self.added = added ?? .live()
         restoringAccounts = Set(self.steam.accounts.map(\.slot) + self.epic.accounts.map(\.slot)
             + self.gog.accounts.map(\.slot) + self.xbox.accounts.map(\.slot))
         self.overlay = GameOverlayController(steam: self.steam, epic: self.epic, gog: self.gog, xbox: self.xbox,
@@ -224,6 +227,8 @@ final class AppModel {
             gog.account(signedInAs: item.account)?.downloadGame(item, cover: GogView.cover, artwork: GogView.heroArtwork)
         case .xbox:
             xbox.account(signedInAs: item.account)?.downloadGame(item, cover: XboxView.cover, artwork: XboxView.heroArtwork)
+        // An Added program downloads nothing.
+        case .added: nil
         }
         var game = known ?? DownloadGame(title: item.name, cover: nil, artwork: nil)
         game.source = account(of: item).map(title(of:)) ?? item.storefront.section.title
@@ -245,8 +250,19 @@ final class AppModel {
         switch tab {
         case .home: closeHomeGame()
         case .account(let slot): closeGame(of: slot)
+        case .other: closeGame(of: AddedProgramsModel.slot)
         case .custom: closeCustomGame()
         case .vr, .settings: break
+        }
+    }
+
+    /// The tab that shows the library of `slot`: its account's, or the Added
+    /// programs'.
+    func libraryTab(of slot: AccountSlot) -> LibraryTab {
+        switch slot.section {
+        case .other: .other
+        case .custom: .custom
+        default: .account(slot)
         }
     }
 
@@ -268,6 +284,7 @@ final class AppModel {
     /// Returns an account from its game page, which Home shows too when it
     /// opened it.
     private func closeGame(of slot: AccountSlot) {
+        if slot.section == .other { added.closeProgram() }
         account(slot)?.closeGamePage()
         if homeGame?.slot == slot { homeGame = nil }
     }
@@ -300,7 +317,7 @@ final class AppModel {
         case .epic: epic
         case .gog: gog
         case .xbox: xbox
-        case .home, .settings, .custom, .vr: nil
+        case .home, .other, .custom, .vr, .settings: nil
         }
     }
 
@@ -390,17 +407,21 @@ final class AppModel {
     /// How an account's tile, row and sign-in card tell it: its own
     /// standing, but restoring as long as the launch restoration lists it.
     func standing(of slot: AccountSlot) -> AccountStanding {
+        // The Added programs need no account: they are all on the Mac.
+        if slot.section == .other {
+            return .signedIn(account: nil, avatarURL: nil, games: added.programs.count, installed: 0)
+        }
         guard let standing = account(slot)?.standing else { return .signedOut(connecting: false) }
         if case .signedIn = standing { return standing }
         return restoringAccounts.contains(slot) ? .restoring : standing
     }
 
-    /// What Home shows: the libraries, a blank while saved sessions restore,
-    /// or its sign-in page.
+    /// What Home shows: the libraries, once one shows or the player added
+    /// programs, a blank while saved sessions restore, or its sign-in page.
     enum HomeContent: Equatable { case libraries, restoring, signIn }
 
     var homeContent: HomeContent {
-        if accounts.contains(where: { $0.showsLibrary }) || !custom.games.isEmpty { return .libraries }
+        if accounts.contains(where: { $0.showsLibrary }) || !added.programs.isEmpty || !custom.games.isEmpty { return .libraries }
         return restoringAccounts.isEmpty ? .signIn : .restoring
     }
 
@@ -413,12 +434,15 @@ final class AppModel {
         for account in accounts {
             if let kind = account.pendingPrompt { return AccountPrompt(slot: account.slot, kind: kind) }
         }
+        // The Added programs ask last, as the sidebar lists them.
+        if let kind = added.pendingPrompt { return AccountPrompt(slot: AddedProgramsModel.slot, kind: kind) }
         return nil
     }
 
     /// The sheet of `prompt`, asked by its account.
     func promptSheet(for prompt: AccountPrompt) -> AnyView {
-        account(prompt.slot)?.promptSheet(prompt.kind) ?? AnyView(EmptyView())
+        if prompt.slot.section == .other { return added.promptSheet(prompt.kind) }
+        return account(prompt.slot)?.promptSheet(prompt.kind) ?? AnyView(EmptyView())
     }
 
     // MARK: Support
@@ -625,7 +649,7 @@ final class AppModel {
     func refresh() {
         switch selection {
         case .home: for account in accounts { account.refresh() }
-        case .custom, .settings: break
+        case .other, .custom, .settings: break
         case .vr:
             vr.refreshRuntimeInfo()
             syncVRGames()
@@ -636,13 +660,14 @@ final class AppModel {
     // MARK: Game sessions
 
     /// Whether any storefront has a Game session, one still preparing included.
-    var runsGame: Bool { accounts.contains { $0.hasGameSession } }
+    var runsGame: Bool { accounts.contains { $0.hasGameSession } || added.hasGameSession }
 
     /// Tells the thermal log whether a game runs, as it starts and as it exits.
     private func observeGameRunning() {
         let running = withObservationTracking {
             steam.gameSessions.active?.running == true || epic.gameSessions.active?.running == true
                 || gog.gameSessions.active?.running == true || xbox.gameSessions.active?.running == true
+                || added.gameSessions.active?.running == true
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in self?.observeGameRunning() }
         }
@@ -655,6 +680,7 @@ final class AppModel {
         await epic.gameSessions.stop()
         await gog.gameSessions.stop()
         await xbox.gameSessions.stop()
+        await added.gameSessions.stop()
     }
 
     // MARK: Virtual Reality

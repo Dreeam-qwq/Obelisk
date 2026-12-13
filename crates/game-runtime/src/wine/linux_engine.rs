@@ -4,7 +4,7 @@
 //! anti-cheat then loads its Linux module. Only the games whose Launch settings
 //! name the engine run there, by their profile's choice or their player's;
 //! every other Windows game keeps Rosetta's Wine.
-use super::{Adapter, Additions, Config, Facts, Furnisher, Game, Graphics, Programs};
+use super::{Adapter, Additions, Config, Facts, Furnisher, Game, Graphics, Program, Programs};
 use crate::{
     launch::Error,
     supervisor::{Target, architecture::Architecture},
@@ -188,8 +188,8 @@ impl Adapter for ProtonExperimentalEngine {
         &PROTON_EXP_FACTS
     }
 
-    fn architecture(&self, config: &Config) -> Architecture {
-        LinuxEngine.architecture(config)
+    fn architecture(&self, settings: &crate::launch_settings::Settings) -> Architecture {
+        LinuxEngine.architecture(settings)
     }
 
     fn runtime(&self, voile: &Path) -> Option<PathBuf> {
@@ -219,7 +219,7 @@ impl Adapter for ProtonExperimentalEngine {
         config: &Config,
         game: &Game<'_>,
         launched: &LaunchTarget,
-        program: PathBuf,
+        program: Program,
         additions: Additions,
         environment: HashMap<String, String>,
         shared: Option<&super::Shared<'_>>,
@@ -273,8 +273,8 @@ impl Adapter for ProtonGeEngine {
         &PROTON_GE_FACTS
     }
 
-    fn architecture(&self, config: &Config) -> Architecture {
-        LinuxEngine.architecture(config)
+    fn architecture(&self, settings: &crate::launch_settings::Settings) -> Architecture {
+        LinuxEngine.architecture(settings)
     }
 
     fn runtime(&self, voile: &Path) -> Option<PathBuf> {
@@ -304,7 +304,7 @@ impl Adapter for ProtonGeEngine {
         config: &Config,
         game: &Game<'_>,
         launched: &LaunchTarget,
-        program: PathBuf,
+        program: Program,
         additions: Additions,
         environment: HashMap<String, String>,
         shared: Option<&super::Shared<'_>>,
@@ -361,8 +361,8 @@ impl Adapter for LinuxEngine {
     /// The launcher, the engine and DXMT's render server are native
     /// programs. D3DMetal is an Intel library: the launcher starts the Intel
     /// render server for it, which does not start without Rosetta.
-    fn architecture(&self, config: &Config) -> Architecture {
-        match config.settings.graphics {
+    fn architecture(&self, settings: &crate::launch_settings::Settings) -> Architecture {
+        match settings.graphics {
             Graphics::Dxmt => Architecture::Arm64,
             Graphics::D3DMetal => Architecture::Intel,
         }
@@ -404,7 +404,14 @@ impl Adapter for LinuxEngine {
         let variant = variant_of(config);
         let direct3d = DIRECT3D.map(|library| config.runtime.join("windows").join(library));
         let neptune = config.runtime.join(variant.wine_dlls()).join(NEPTUNE);
-        if !direct3d.iter().chain([&neptune]).all(|file| file.is_file()) {
+        let missing: Vec<String> = direct3d
+            .iter()
+            .chain([&neptune])
+            .filter(|file| !file.is_file())
+            .map(|file| file.display().to_string())
+            .collect();
+        if !missing.is_empty() {
+            crate::diagnostics::log(&format!("Wine is missing {}", missing.join(", ")));
             return Err(Error::WineIncomplete);
         }
         crate::files::private_directory(home(&config.prefix)?)?;
@@ -457,11 +464,15 @@ impl Adapter for LinuxEngine {
         config: &Config,
         game: &Game<'_>,
         launched: &LaunchTarget,
-        program: PathBuf,
+        program: Program,
         additions: Additions,
         environment: HashMap<String, String>,
         shared: Option<&super::Shared<'_>>,
     ) -> Result<Target, Error> {
+        // Only Rosetta's Wine installs a package, as it runs every installer.
+        let Program::Executable(program) = program else {
+            return Err(Error::NotExecutable);
+        };
         let guest = Guest::of(config, additions.steam_client);
         let executable = guest_path(game.install, &program).ok_or(Error::NotExecutable)?;
         let mut environment = environment;

@@ -621,6 +621,24 @@ fileprivate struct FfiConverterString: FfiConverter {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterData: FfiConverterRustBuffer {
+    typealias SwiftType = Data
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Data {
+        let len: Int32 = try readInt(&buf)
+        return Data(try readBytes(&buf, count: Int(len)))
+    }
+
+    public static func write(_ value: Data, into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        writeBytes(&buf, value)
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterTimestamp: FfiConverterRustBuffer {
     typealias SwiftType = Date
 
@@ -1194,6 +1212,420 @@ public func FfiConverterTypeAccountInstallations_lift(_ handle: UInt64) throws -
 #endif
 public func FfiConverterTypeAccountInstallations_lower(_ value: AccountInstallations) -> UInt64 {
     return FfiConverterTypeAccountInstallations.lower(value)
+}
+
+
+
+
+
+
+/**
+ * The Added programs, for the whole life of Obelisk.
+ */
+public protocol AddedProgramsProtocol: AnyObject, Sendable {
+    
+    /**
+     * Adds what the player picked at `path`, named `title`, else as its
+     * file names it. Returns its id.
+     */
+    func add(path: String, title: String, role: AddedRole) async throws  -> String
+    
+    /**
+     * Stops program `id`'s launch still preparing.
+     */
+    func cancel(id: String) 
+    
+    /**
+     * Waits for a revision newer than `after`, or returns at once.
+     */
+    func changed(after: UInt64) async  -> AddedProgramsState
+    
+    /**
+     * Makes the Windows program at `program` what program `id` starts,
+     * with `arguments`.
+     */
+    func choose(id: String, program: String, arguments: [String]) async throws 
+    
+    /**
+     * The C: drive of program `id`'s Rosetta prefix, where its installer
+     * put its programs.
+     */
+    func drive(id: String)  -> String?
+    
+    /**
+     * Launches program `id`, or runs the installer that installs it.
+     */
+    func launch(id: String) 
+    
+    /**
+     * The Launch settings of program `id`; None for a Mac application.
+     */
+    func launchSettings(id: String) async throws  -> LaunchSettings?
+    
+    /**
+     * What the file at `path` is, as Obelisk would add it.
+     */
+    func pick(path: String) async throws  -> AddedPick
+    
+    /**
+     * Forgets program `id`, with what Obelisk made for it.
+     */
+    func remove(id: String) async throws 
+    
+    func rename(id: String, title: String) async throws 
+    
+    /**
+     * Shows program `id` with a copy of the image at `image` as its
+     * `artwork`, or without one when None.
+     */
+    func setArtwork(id: String, artwork: AddedArtwork, image: String?) async throws 
+    
+    /**
+     * Keeps `choices` as the player's Launch settings of program `id`, and
+     * returns them as its next launch applies them.
+     */
+    func setLaunchSettings(id: String, choices: LaunchChoices) async throws  -> LaunchSettings?
+    
+    func state()  -> AddedProgramsState
+    
+}
+/**
+ * The Added programs, for the whole life of Obelisk.
+ */
+open class AddedPrograms: AddedProgramsProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_obelisk_bridge_fn_clone_addedprograms(self.handle, $0) }
+    }
+    /**
+     * The Added programs whose catalog `locations` names, whose Game
+     * sessions `sessions`, the Added programs' own, hold.
+     *
+     * # Errors
+     *
+     * `sessions` are another storefront's.
+     */
+public convenience init(sessions: StorefrontSessions, locations: ObeliskLocations)throws  {
+    let handle =
+        try rustCallWithError(FfiConverterTypeGameSessionError_lift) {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_constructor_addedprograms_new(
+        FfiConverterTypeStorefrontSessions_lower(sessions),
+        FfiConverterTypeObeliskLocations_lower(locations),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_obelisk_bridge_fn_free_addedprograms(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Adds what the player picked at `path`, named `title`, else as its
+     * file names it. Returns its id.
+     */
+open func add(path: String, title: String, role: AddedRole)async throws  -> String  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_addedprograms_add(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(path),FfiConverterString.lower(title),FfiConverterTypeAddedRole_lower(role)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterString.lift,
+            errorHandler: FfiConverterTypeGameSessionError_lift
+        )
+}
+    
+    /**
+     * Stops program `id`'s launch still preparing.
+     */
+open func cancel(id: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_addedprograms_cancel(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Waits for a revision newer than `after`, or returns at once.
+     */
+open func changed(after: UInt64)async  -> AddedProgramsState  {
+    return
+        try!  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_addedprograms_changed(
+                        self.uniffiCloneHandle(),FfiConverterUInt64.lower(after)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeAddedProgramsState_lift,
+            errorHandler: nil
+            
+        )
+}
+    
+    /**
+     * Makes the Windows program at `program` what program `id` starts,
+     * with `arguments`.
+     */
+open func choose(id: String, program: String, arguments: [String])async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_addedprograms_choose(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(id),FfiConverterString.lower(program),FfiConverterSequenceString.lower(arguments)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_void,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_void,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeGameSessionError_lift
+        )
+}
+    
+    /**
+     * The C: drive of program `id`'s Rosetta prefix, where its installer
+     * put its programs.
+     */
+open func drive(id: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_addedprograms_drive(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Launches program `id`, or runs the installer that installs it.
+     */
+open func launch(id: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_addedprograms_launch(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The Launch settings of program `id`; None for a Mac application.
+     */
+open func launchSettings(id: String)async throws  -> LaunchSettings?  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_addedprograms_launch_settings(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(id)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterOptionTypeLaunchSettings.lift,
+            errorHandler: FfiConverterTypeGameSessionError_lift
+        )
+}
+    
+    /**
+     * What the file at `path` is, as Obelisk would add it.
+     */
+open func pick(path: String)async throws  -> AddedPick  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_addedprograms_pick(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(path)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeAddedPick_lift,
+            errorHandler: FfiConverterTypeGameSessionError_lift
+        )
+}
+    
+    /**
+     * Forgets program `id`, with what Obelisk made for it.
+     */
+open func remove(id: String)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_addedprograms_remove(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(id)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_void,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_void,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeGameSessionError_lift
+        )
+}
+    
+open func rename(id: String, title: String)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_addedprograms_rename(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(id),FfiConverterString.lower(title)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_void,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_void,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeGameSessionError_lift
+        )
+}
+    
+    /**
+     * Shows program `id` with a copy of the image at `image` as its
+     * `artwork`, or without one when None.
+     */
+open func setArtwork(id: String, artwork: AddedArtwork, image: String?)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_addedprograms_set_artwork(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(id),FfiConverterTypeAddedArtwork_lower(artwork),FfiConverterOptionString.lower(image)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_void,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_void,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeGameSessionError_lift
+        )
+}
+    
+    /**
+     * Keeps `choices` as the player's Launch settings of program `id`, and
+     * returns them as its next launch applies them.
+     */
+open func setLaunchSettings(id: String, choices: LaunchChoices)async throws  -> LaunchSettings?  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_addedprograms_set_launch_settings(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(id),FfiConverterTypeLaunchChoices_lower(choices)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterOptionTypeLaunchSettings.lift,
+            errorHandler: FfiConverterTypeGameSessionError_lift
+        )
+}
+    
+open func state() -> AddedProgramsState  {
+    return try!  FfiConverterTypeAddedProgramsState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_addedprograms_state(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddedPrograms: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = AddedPrograms
+
+    public static func lift(_ handle: UInt64) throws -> AddedPrograms {
+        return AddedPrograms(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: AddedPrograms) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddedPrograms {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: AddedPrograms, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedPrograms_lift(_ handle: UInt64) throws -> AddedPrograms {
+    return try FfiConverterTypeAddedPrograms.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedPrograms_lower(_ value: AddedPrograms) -> UInt64 {
+    return FfiConverterTypeAddedPrograms.lower(value)
 }
 
 
@@ -2179,6 +2611,517 @@ public func FfiConverterTypeLibraryCache_lower(_ value: LibraryCache) -> UInt64 
 
 
 /**
+ * Obelisk's unified log, which a bug report attaches.
+ */
+public protocol RuntimeLog: AnyObject, Sendable {
+    
+    func write(message: String) 
+    
+}
+/**
+ * Obelisk's unified log, which a bug report attaches.
+ */
+open class RuntimeLogImpl: RuntimeLog, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_obelisk_bridge_fn_clone_runtimelog(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_obelisk_bridge_fn_free_runtimelog(handle, $0) }
+    }
+
+    
+
+    
+open func write(message: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_runtimelog_write(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(message),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+
+// Put the implementation in a struct so we don't pollute the top-level namespace
+fileprivate struct UniffiCallbackInterfaceRuntimeLog {
+
+    // Create the VTable using a series of closures.
+    // Swift automatically converts these into C callback functions.
+    //
+    // Store the vtable directly.
+    static let vtable: UniffiVTableCallbackInterfaceRuntimeLog = UniffiVTableCallbackInterfaceRuntimeLog(
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            do {
+                try FfiConverterTypeRuntimeLog.handleMap.remove(handle: uniffiHandle)
+            } catch {
+                print("Uniffi callback interface RuntimeLog: handle missing in uniffiFree")
+            }
+        },
+        uniffiClone: { (uniffiHandle: UInt64) -> UInt64 in
+            do {
+                return try FfiConverterTypeRuntimeLog.handleMap.clone(handle: uniffiHandle)
+            } catch {
+                fatalError("Uniffi callback interface RuntimeLog: handle missing in uniffiClone")
+            }
+        },
+        write: { (
+            uniffiHandle: UInt64,
+            message: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeRuntimeLog.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.write(
+                     message: try FfiConverterString.lift(message)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        }
+    )
+
+    // Rust stores this pointer for future callback invocations, so it must live
+    // for the process lifetime (not just for the init function call).
+    //
+    // `nonisolated(unsafe)` is needed under Swift 6 strict concurrency.
+    // This is safe because the pointee is initialized once during static init
+    // and never mutated by either side of the FFI.  Its fields are C function pointers.
+    nonisolated(unsafe) static let vtablePtr: UnsafePointer<UniffiVTableCallbackInterfaceRuntimeLog> = {
+        let ptr = UnsafeMutablePointer<UniffiVTableCallbackInterfaceRuntimeLog>.allocate(capacity: 1)
+        ptr.initialize(to: vtable)
+        return UnsafePointer(ptr)
+    }()
+}
+
+private func uniffiCallbackInitRuntimeLog() {
+    uniffi_obelisk_bridge_fn_init_callback_vtable_runtimelog(UniffiCallbackInterfaceRuntimeLog.vtablePtr)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRuntimeLog: FfiConverter {
+    fileprivate static let handleMap = UniffiHandleMap<RuntimeLog>()
+
+    typealias FfiType = UInt64
+    typealias SwiftType = RuntimeLog
+
+    public static func lift(_ handle: UInt64) throws -> RuntimeLog {
+        if ((handle & 1) == 0) {
+            // Rust-generated handle, construct a new class that uses the handle to implement the
+            // interface
+            return RuntimeLogImpl(unsafeFromHandle: handle)
+        } else {
+            // Swift-generated handle, get the object from the handle map
+            return try handleMap.remove(handle: handle)
+        }
+    }
+
+    public static func lower(_ value: RuntimeLog) -> UInt64 {
+         if let rustImpl = value as? RuntimeLogImpl {
+             // Rust-implemented object.  Clone the handle and return it
+            return rustImpl.uniffiCloneHandle()
+         } else {
+            // Swift object, generate a new vtable handle and return that.
+            return handleMap.insert(obj: value)
+         }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RuntimeLog {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: RuntimeLog, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRuntimeLog_lift(_ handle: UInt64) throws -> RuntimeLog {
+    return try FfiConverterTypeRuntimeLog.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRuntimeLog_lower(_ value: RuntimeLog) -> UInt64 {
+    return FfiConverterTypeRuntimeLog.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Debug-only controlled chat and own-game sources. They use the production
+ * decoders and observation, letting macOS tests drive both streams.
+ */
+public protocol SteamChatFixtureProtocol: AnyObject, Sendable {
+    
+    /**
+     * A connect invitation into `app_id`, its header's routing AppID.
+     */
+    func connectInvite(friendSteamId: UInt64, appId: UInt32, connect: String) 
+    
+    func disconnect() 
+    
+    /**
+     * A friend's chat message, as Steam writes it for an invitation too.
+     */
+    func incomingInvitation(friendSteamId: UInt64, message: String, timestamp: UInt32, ordinal: UInt32) 
+    
+    func incomingMessage(friendSteamId: UInt64, message: String, timestamp: UInt32, ordinal: UInt32, fromMe: Bool) 
+    
+    /**
+     * A lobby invitation, as Steam sends it apart from the chat.
+     */
+    func lobbyInvite(friendSteamId: UInt64, lobbyId: UInt64, appId: UInt32) 
+    
+    func nextChat(afterSequence: UInt64) async  -> SteamChatEvents
+    
+    func nextInvites(afterRevision: UInt64) async  -> SteamReceivedInvites
+    
+    func nextOwnGame(afterRevision: UInt64) async  -> SteamOwnGame
+    
+    /**
+     * The account playing `app_id` (0 for none), with an optional lobby and
+     * rich presence `connect` string.
+     */
+    func ownGame(appId: UInt32, lobbyId: UInt64, connect: String?) 
+    
+    func readElsewhere(friendSteamId: UInt64, timestamp: UInt32) 
+    
+    func typing(friendSteamId: UInt64) 
+    
+}
+/**
+ * Debug-only controlled chat and own-game sources. They use the production
+ * decoders and observation, letting macOS tests drive both streams.
+ */
+open class SteamChatFixture: SteamChatFixtureProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_obelisk_bridge_fn_clone_steamchatfixture(self.handle, $0) }
+    }
+public convenience init(accountId: UInt64) {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_constructor_steamchatfixture_new(
+        FfiConverterUInt64.lower(accountId),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_obelisk_bridge_fn_free_steamchatfixture(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * A connect invitation into `app_id`, its header's routing AppID.
+     */
+open func connectInvite(friendSteamId: UInt64, appId: UInt32, connect: String)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamchatfixture_connect_invite(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(friendSteamId),
+        FfiConverterUInt32.lower(appId),
+        FfiConverterString.lower(connect),uniffiCallStatus
+    )
+}
+}
+    
+open func disconnect()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamchatfixture_disconnect(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * A friend's chat message, as Steam writes it for an invitation too.
+     */
+open func incomingInvitation(friendSteamId: UInt64, message: String, timestamp: UInt32, ordinal: UInt32)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamchatfixture_incoming_invitation(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(friendSteamId),
+        FfiConverterString.lower(message),
+        FfiConverterUInt32.lower(timestamp),
+        FfiConverterUInt32.lower(ordinal),uniffiCallStatus
+    )
+}
+}
+    
+open func incomingMessage(friendSteamId: UInt64, message: String, timestamp: UInt32, ordinal: UInt32, fromMe: Bool)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamchatfixture_incoming_message(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(friendSteamId),
+        FfiConverterString.lower(message),
+        FfiConverterUInt32.lower(timestamp),
+        FfiConverterUInt32.lower(ordinal),
+        FfiConverterBool.lower(fromMe),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * A lobby invitation, as Steam sends it apart from the chat.
+     */
+open func lobbyInvite(friendSteamId: UInt64, lobbyId: UInt64, appId: UInt32)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamchatfixture_lobby_invite(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(friendSteamId),
+        FfiConverterUInt64.lower(lobbyId),
+        FfiConverterUInt32.lower(appId),uniffiCallStatus
+    )
+}
+}
+    
+open func nextChat(afterSequence: UInt64)async  -> SteamChatEvents  {
+    return
+        try!  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_steamchatfixture_next_chat(
+                        self.uniffiCloneHandle(),FfiConverterUInt64.lower(afterSequence)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeSteamChatEvents_lift,
+            errorHandler: nil
+            
+        )
+}
+    
+open func nextInvites(afterRevision: UInt64)async  -> SteamReceivedInvites  {
+    return
+        try!  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_steamchatfixture_next_invites(
+                        self.uniffiCloneHandle(),FfiConverterUInt64.lower(afterRevision)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeSteamReceivedInvites_lift,
+            errorHandler: nil
+            
+        )
+}
+    
+open func nextOwnGame(afterRevision: UInt64)async  -> SteamOwnGame  {
+    return
+        try!  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_steamchatfixture_next_own_game(
+                        self.uniffiCloneHandle(),FfiConverterUInt64.lower(afterRevision)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeSteamOwnGame_lift,
+            errorHandler: nil
+            
+        )
+}
+    
+    /**
+     * The account playing `app_id` (0 for none), with an optional lobby and
+     * rich presence `connect` string.
+     */
+open func ownGame(appId: UInt32, lobbyId: UInt64, connect: String?)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamchatfixture_own_game(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(appId),
+        FfiConverterUInt64.lower(lobbyId),
+        FfiConverterOptionString.lower(connect),uniffiCallStatus
+    )
+}
+}
+    
+open func readElsewhere(friendSteamId: UInt64, timestamp: UInt32)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamchatfixture_read_elsewhere(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(friendSteamId),
+        FfiConverterUInt32.lower(timestamp),uniffiCallStatus
+    )
+}
+}
+    
+open func typing(friendSteamId: UInt64)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamchatfixture_typing(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(friendSteamId),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSteamChatFixture: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = SteamChatFixture
+
+    public static func lift(_ handle: UInt64) throws -> SteamChatFixture {
+        return SteamChatFixture(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: SteamChatFixture) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SteamChatFixture {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: SteamChatFixture, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSteamChatFixture_lift(_ handle: UInt64) throws -> SteamChatFixture {
+    return try FfiConverterTypeSteamChatFixture.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSteamChatFixture_lower(_ value: SteamChatFixture) -> UInt64 {
+    return FfiConverterTypeSteamChatFixture.lower(value)
+}
+
+
+
+
+
+
+/**
  * A single-use connection attempt with explicit cancellation across UniFFI.
  */
 public protocol SteamConnectionAttemptProtocol: AnyObject, Sendable {
@@ -2325,6 +3268,277 @@ public func FfiConverterTypeSteamConnectionAttempt_lift(_ handle: UInt64) throws
 #endif
 public func FfiConverterTypeSteamConnectionAttempt_lower(_ value: SteamConnectionAttempt) -> UInt64 {
     return FfiConverterTypeSteamConnectionAttempt.lower(value)
+}
+
+
+
+
+
+
+/**
+ * Debug-only controlled Account session. Its friends go through the
+ * production reducer and its states through the production conversion,
+ * letting macOS tests exercise raw packets and reconnections across UniFFI.
+ */
+public protocol SteamFriendsFixtureProtocol: AnyObject, Sendable {
+    
+    /**
+     * The session is shut down.
+     */
+    func close() 
+    
+    /**
+     * The CM connection drops and the session connects again, or Steam
+     * asks the account to sign in again.
+     */
+    func disconnect(authenticationRequired: Bool) 
+    
+    /**
+     * Steam pushes `friend_steam_id` playing `app_id` (0 for none), in a
+     * lobby and with a rich presence `connect` string when given.
+     */
+    func friendPlaying(friendSteamId: UInt64, appId: UInt32, lobbyId: UInt64, connect: String?) 
+    
+    func nextFriends(afterRevision: UInt64) async  -> SteamFriendsSnapshot
+    
+    /**
+     * The CM connection of the moment receives a packet.
+     */
+    func receive(kind: UInt32, body: Data) 
+    
+    /**
+     * A new CM connection replaces the one that dropped, its friends still
+     * loading.
+     */
+    func reconnect() 
+    
+    /**
+     * The player's retry, or the Mac's wake: the session connects again,
+     * unless its account must sign in again or it closed.
+     */
+    func retry() 
+    
+    /**
+     * Every attempt to connect again failed.
+     */
+    func unreachable() 
+    
+}
+/**
+ * Debug-only controlled Account session. Its friends go through the
+ * production reducer and its states through the production conversion,
+ * letting macOS tests exercise raw packets and reconnections across UniFFI.
+ */
+open class SteamFriendsFixture: SteamFriendsFixtureProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_obelisk_bridge_fn_clone_steamfriendsfixture(self.handle, $0) }
+    }
+public convenience init(accountId: UInt64) {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_constructor_steamfriendsfixture_new(
+        FfiConverterUInt64.lower(accountId),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_obelisk_bridge_fn_free_steamfriendsfixture(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * The session is shut down.
+     */
+open func close()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamfriendsfixture_close(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The CM connection drops and the session connects again, or Steam
+     * asks the account to sign in again.
+     */
+open func disconnect(authenticationRequired: Bool)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamfriendsfixture_disconnect(
+            self.uniffiCloneHandle(),
+        FfiConverterBool.lower(authenticationRequired),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Steam pushes `friend_steam_id` playing `app_id` (0 for none), in a
+     * lobby and with a rich presence `connect` string when given.
+     */
+open func friendPlaying(friendSteamId: UInt64, appId: UInt32, lobbyId: UInt64, connect: String?)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamfriendsfixture_friend_playing(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(friendSteamId),
+        FfiConverterUInt32.lower(appId),
+        FfiConverterUInt64.lower(lobbyId),
+        FfiConverterOptionString.lower(connect),uniffiCallStatus
+    )
+}
+}
+    
+open func nextFriends(afterRevision: UInt64)async  -> SteamFriendsSnapshot  {
+    return
+        try!  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_steamfriendsfixture_next_friends(
+                        self.uniffiCloneHandle(),FfiConverterUInt64.lower(afterRevision)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeSteamFriendsSnapshot_lift,
+            errorHandler: nil
+            
+        )
+}
+    
+    /**
+     * The CM connection of the moment receives a packet.
+     */
+open func receive(kind: UInt32, body: Data)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamfriendsfixture_receive(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(kind),
+        FfiConverterData.lower(body),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * A new CM connection replaces the one that dropped, its friends still
+     * loading.
+     */
+open func reconnect()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamfriendsfixture_reconnect(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * The player's retry, or the Mac's wake: the session connects again,
+     * unless its account must sign in again or it closed.
+     */
+open func retry()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamfriendsfixture_retry(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Every attempt to connect again failed.
+     */
+open func unreachable()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_method_steamfriendsfixture_unreachable(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSteamFriendsFixture: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = SteamFriendsFixture
+
+    public static func lift(_ handle: UInt64) throws -> SteamFriendsFixture {
+        return SteamFriendsFixture(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: SteamFriendsFixture) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SteamFriendsFixture {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: SteamFriendsFixture, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSteamFriendsFixture_lift(_ handle: UInt64) throws -> SteamFriendsFixture {
+    return try FfiConverterTypeSteamFriendsFixture.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSteamFriendsFixture_lower(_ value: SteamFriendsFixture) -> UInt64 {
+    return FfiConverterTypeSteamFriendsFixture.lower(value)
 }
 
 
@@ -2546,16 +3760,24 @@ public protocol SteamSessionProtocol: AnyObject, Sendable {
      */
     func acquisitions() async throws  -> [UInt32: UInt64]
     
+    func cloudAutocloudMetadata() async throws  -> String
+    
     /**
      * Explicit diagnostic operation using this already-authenticated session.
      * It downloads a verified backup; no Cloud mutation or game launch occurs.
      */
     func cloudBackup(appId: UInt32, directory: String) async throws  -> String
     
+    func cloudInterruptionProbe(appId: UInt32, directory: String) async throws  -> String
+    
     /**
      * Returns only Cloud preferences and source revision, never roaming data.
      */
     func cloudPreferences(appId: UInt32) async throws  -> String
+    
+    func cloudSdkCandidates() async throws  -> String
+    
+    func cloudTransferProbe(appId: UInt32, directory: String) async throws  -> String
     
     func details(appId: UInt32, language: String) async throws  -> SteamGameDetails
     
@@ -2793,6 +4015,22 @@ open func acquisitions()async throws  -> [UInt32: UInt64]  {
         )
 }
     
+open func cloudAutocloudMetadata()async throws  -> String  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_steamsession_cloud_autocloud_metadata(
+                        self.uniffiCloneHandle()
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterString.lift,
+            errorHandler: FfiConverterTypeSteamError_lift
+        )
+}
+    
     /**
      * Explicit diagnostic operation using this already-authenticated session.
      * It downloads a verified backup; no Cloud mutation or game launch occurs.
@@ -2813,6 +4051,22 @@ open func cloudBackup(appId: UInt32, directory: String)async throws  -> String  
         )
 }
     
+open func cloudInterruptionProbe(appId: UInt32, directory: String)async throws  -> String  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_steamsession_cloud_interruption_probe(
+                        self.uniffiCloneHandle(),FfiConverterUInt32.lower(appId),FfiConverterString.lower(directory)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterString.lift,
+            errorHandler: FfiConverterTypeSteamError_lift
+        )
+}
+    
     /**
      * Returns only Cloud preferences and source revision, never roaming data.
      */
@@ -2822,6 +4076,38 @@ open func cloudPreferences(appId: UInt32)async throws  -> String  {
             rustFutureFunc: {
                 uniffi_obelisk_bridge_fn_method_steamsession_cloud_preferences(
                         self.uniffiCloneHandle(),FfiConverterUInt32.lower(appId)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterString.lift,
+            errorHandler: FfiConverterTypeSteamError_lift
+        )
+}
+    
+open func cloudSdkCandidates()async throws  -> String  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_steamsession_cloud_sdk_candidates(
+                        self.uniffiCloneHandle()
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_rust_buffer,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterString.lift,
+            errorHandler: FfiConverterTypeSteamError_lift
+        )
+}
+    
+open func cloudTransferProbe(appId: UInt32, directory: String)async throws  -> String  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_steamsession_cloud_transfer_probe(
+                        self.uniffiCloneHandle(),FfiConverterUInt32.lower(appId),FfiConverterString.lower(directory)
                 )
             },
             pollFunc: ffi_obelisk_bridge_rust_future_poll_rust_buffer,
@@ -4486,6 +5772,415 @@ public func FfiConverterTypeXboxSignIn_lower(_ value: XboxSignIn) -> UInt64 {
 }
 
 
+
+
+/**
+ * What a file the player picked is, before it is added.
+ */
+public struct AddedPick: Equatable, Hashable {
+    /**
+     * Its name as its file tells it.
+     */
+    public var title: String
+    public var form: AddedForm
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Its name as its file tells it.
+         */title: String, form: AddedForm) {
+        self.title = title
+        self.form = form
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AddedPick: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddedPick: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddedPick {
+        return
+            try AddedPick(
+                title: FfiConverterString.read(from: &buf), 
+                form: FfiConverterTypeAddedForm.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AddedPick, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterTypeAddedForm.write(value.form, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedPick_lift(_ buf: RustBuffer) throws -> AddedPick {
+    return try FfiConverterTypeAddedPick.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedPick_lower(_ value: AddedPick) -> RustBuffer {
+    return FfiConverterTypeAddedPick.lower(value)
+}
+
+
+/**
+ * One Added program. Its artwork is the files the app shows as they are.
+ */
+public struct AddedProgram: Equatable, Hashable {
+    public var id: String
+    public var title: String
+    public var kind: AddedProgramKind
+    /**
+     * Where what it starts is on the Mac's disk.
+     */
+    public var path: String
+    /**
+     * The programs its installer's last run left shortcuts to.
+     */
+    public var found: [AddedShortcut]
+    /**
+     * In seconds since the Unix epoch.
+     */
+    public var addedAt: UInt64
+    public var lastPlayed: UInt64?
+    /**
+     * How long it ran from Obelisk, in seconds.
+     */
+    public var playtime: UInt64
+    /**
+     * The icon its Windows program holds, as an icon file.
+     */
+    public var icon: String?
+    public var cover: String?
+    public var hero: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, title: String, kind: AddedProgramKind, 
+        /**
+         * Where what it starts is on the Mac's disk.
+         */path: String, 
+        /**
+         * The programs its installer's last run left shortcuts to.
+         */found: [AddedShortcut], 
+        /**
+         * In seconds since the Unix epoch.
+         */addedAt: UInt64, lastPlayed: UInt64?, 
+        /**
+         * How long it ran from Obelisk, in seconds.
+         */playtime: UInt64, 
+        /**
+         * The icon its Windows program holds, as an icon file.
+         */icon: String?, cover: String?, hero: String?) {
+        self.id = id
+        self.title = title
+        self.kind = kind
+        self.path = path
+        self.found = found
+        self.addedAt = addedAt
+        self.lastPlayed = lastPlayed
+        self.playtime = playtime
+        self.icon = icon
+        self.cover = cover
+        self.hero = hero
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AddedProgram: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddedProgram: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddedProgram {
+        return
+            try AddedProgram(
+                id: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterTypeAddedProgramKind.read(from: &buf), 
+                path: FfiConverterString.read(from: &buf), 
+                found: FfiConverterSequenceTypeAddedShortcut.read(from: &buf), 
+                addedAt: FfiConverterUInt64.read(from: &buf), 
+                lastPlayed: FfiConverterOptionUInt64.read(from: &buf), 
+                playtime: FfiConverterUInt64.read(from: &buf), 
+                icon: FfiConverterOptionString.read(from: &buf), 
+                cover: FfiConverterOptionString.read(from: &buf), 
+                hero: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AddedProgram, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterTypeAddedProgramKind.write(value.kind, into: &buf)
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterSequenceTypeAddedShortcut.write(value.found, into: &buf)
+        FfiConverterUInt64.write(value.addedAt, into: &buf)
+        FfiConverterOptionUInt64.write(value.lastPlayed, into: &buf)
+        FfiConverterUInt64.write(value.playtime, into: &buf)
+        FfiConverterOptionString.write(value.icon, into: &buf)
+        FfiConverterOptionString.write(value.cover, into: &buf)
+        FfiConverterOptionString.write(value.hero, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedProgram_lift(_ buf: RustBuffer) throws -> AddedProgram {
+    return try FfiConverterTypeAddedProgram.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedProgram_lower(_ value: AddedProgram) -> RustBuffer {
+    return FfiConverterTypeAddedProgram.lower(value)
+}
+
+
+/**
+ * Everything the Added programs present. `revision` grows with every
+ * change.
+ */
+public struct AddedProgramsState: Equatable, Hashable {
+    public var revision: UInt64
+    public var programs: [AddedProgram]
+    /**
+     * The program whose launch prepares, until its game runs.
+     */
+    public var launching: String?
+    public var report: AddedReport?
+    /**
+     * The catalog could not be read, and nothing changes until it can.
+     */
+    public var unreadable: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(revision: UInt64, programs: [AddedProgram], 
+        /**
+         * The program whose launch prepares, until its game runs.
+         */launching: String?, report: AddedReport?, 
+        /**
+         * The catalog could not be read, and nothing changes until it can.
+         */unreadable: Bool) {
+        self.revision = revision
+        self.programs = programs
+        self.launching = launching
+        self.report = report
+        self.unreadable = unreadable
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AddedProgramsState: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddedProgramsState: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddedProgramsState {
+        return
+            try AddedProgramsState(
+                revision: FfiConverterUInt64.read(from: &buf), 
+                programs: FfiConverterSequenceTypeAddedProgram.read(from: &buf), 
+                launching: FfiConverterOptionString.read(from: &buf), 
+                report: FfiConverterOptionTypeAddedReport.read(from: &buf), 
+                unreadable: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AddedProgramsState, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.revision, into: &buf)
+        FfiConverterSequenceTypeAddedProgram.write(value.programs, into: &buf)
+        FfiConverterOptionString.write(value.launching, into: &buf)
+        FfiConverterOptionTypeAddedReport.write(value.report, into: &buf)
+        FfiConverterBool.write(value.unreadable, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedProgramsState_lift(_ buf: RustBuffer) throws -> AddedProgramsState {
+    return try FfiConverterTypeAddedProgramsState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedProgramsState_lower(_ value: AddedProgramsState) -> RustBuffer {
+    return FfiConverterTypeAddedProgramsState.lower(value)
+}
+
+
+/**
+ * A launch's failure, shown on its program until its next launch.
+ */
+public struct AddedReport: Equatable, Hashable {
+    public var programId: String
+    /**
+     * A localization key.
+     */
+    public var error: String
+    /**
+     * Greater for each failure than for the last, so two alike tell apart.
+     */
+    public var number: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(programId: String, 
+        /**
+         * A localization key.
+         */error: String, 
+        /**
+         * Greater for each failure than for the last, so two alike tell apart.
+         */number: UInt64) {
+        self.programId = programId
+        self.error = error
+        self.number = number
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AddedReport: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddedReport: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddedReport {
+        return
+            try AddedReport(
+                programId: FfiConverterString.read(from: &buf), 
+                error: FfiConverterString.read(from: &buf), 
+                number: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AddedReport, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.programId, into: &buf)
+        FfiConverterString.write(value.error, into: &buf)
+        FfiConverterUInt64.write(value.number, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedReport_lift(_ buf: RustBuffer) throws -> AddedReport {
+    return try FfiConverterTypeAddedReport.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedReport_lower(_ value: AddedReport) -> RustBuffer {
+    return FfiConverterTypeAddedReport.lower(value)
+}
+
+
+/**
+ * A program a shortcut its installer left starts, which the player may
+ * pick as the program.
+ */
+public struct AddedShortcut: Equatable, Hashable {
+    public var name: String
+    /**
+     * Where the program is on the Mac's disk.
+     */
+    public var program: String
+    public var arguments: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, 
+        /**
+         * Where the program is on the Mac's disk.
+         */program: String, arguments: [String]) {
+        self.name = name
+        self.program = program
+        self.arguments = arguments
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AddedShortcut: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddedShortcut: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddedShortcut {
+        return
+            try AddedShortcut(
+                name: FfiConverterString.read(from: &buf), 
+                program: FfiConverterString.read(from: &buf), 
+                arguments: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AddedShortcut, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.program, into: &buf)
+        FfiConverterSequenceString.write(value.arguments, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedShortcut_lift(_ buf: RustBuffer) throws -> AddedShortcut {
+    return try FfiConverterTypeAddedShortcut.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedShortcut_lower(_ value: AddedShortcut) -> RustBuffer {
+    return FfiConverterTypeAddedShortcut.lower(value)
+}
 
 
 /**
@@ -7703,6 +9398,14 @@ public struct ObeliskLocations: Equatable, Hashable {
     public var gogSessions: String
     public var xboxSessions: String
     /**
+     * The Game sessions of the Added programs, which no storefront holds.
+     */
+    public var addedSessions: String
+    /**
+     * The catalog of the Added programs, and each one's artwork.
+     */
+    public var added: String
+    /**
      * The bundled native host every supervisor runs as.
      */
     public var helper: String
@@ -7719,7 +9422,8 @@ public struct ObeliskLocations: Equatable, Hashable {
      */
     public var voile: String
     /**
-     * One Wine prefix per Windows installation, named after its folder.
+     * One Wine prefix per Windows installation, named as `wine::Install`
+     * names it.
      */
     public var winePrefixes: String
     /**
@@ -7743,6 +9447,12 @@ public struct ObeliskLocations: Equatable, Hashable {
          * name so existing save versions and running Game sessions stay valid.
          */cloudArchive: String, steamSessions: String, epicSessions: String, gogSessions: String, xboxSessions: String, 
         /**
+         * The Game sessions of the Added programs, which no storefront holds.
+         */addedSessions: String, 
+        /**
+         * The catalog of the Added programs, and each one's artwork.
+         */added: String, 
+        /**
          * The bundled native host every supervisor runs as.
          */helper: String, helpers: String, 
         /**
@@ -7754,7 +9464,8 @@ public struct ObeliskLocations: Equatable, Hashable {
          * development runtime.
          */voile: String, 
         /**
-         * One Wine prefix per Windows installation, named after its folder.
+         * One Wine prefix per Windows installation, named as `wine::Install`
+         * names it.
          */winePrefixes: String, 
         /**
          * Bundled VR Windows runtimes (OpenXR, OpenComposite, SteamVR driver_vrmin).
@@ -7772,6 +9483,8 @@ public struct ObeliskLocations: Equatable, Hashable {
         self.epicSessions = epicSessions
         self.gogSessions = gogSessions
         self.xboxSessions = xboxSessions
+        self.addedSessions = addedSessions
+        self.added = added
         self.helper = helper
         self.helpers = helpers
         self.steamRuntimePackage = steamRuntimePackage
@@ -7806,6 +9519,8 @@ public struct FfiConverterTypeObeliskLocations: FfiConverterRustBuffer {
                 epicSessions: FfiConverterString.read(from: &buf), 
                 gogSessions: FfiConverterString.read(from: &buf), 
                 xboxSessions: FfiConverterString.read(from: &buf), 
+                addedSessions: FfiConverterString.read(from: &buf), 
+                added: FfiConverterString.read(from: &buf), 
                 helper: FfiConverterString.read(from: &buf), 
                 helpers: FfiConverterString.read(from: &buf), 
                 steamRuntimePackage: FfiConverterString.read(from: &buf), 
@@ -7826,6 +9541,8 @@ public struct FfiConverterTypeObeliskLocations: FfiConverterRustBuffer {
         FfiConverterString.write(value.epicSessions, into: &buf)
         FfiConverterString.write(value.gogSessions, into: &buf)
         FfiConverterString.write(value.xboxSessions, into: &buf)
+        FfiConverterString.write(value.addedSessions, into: &buf)
+        FfiConverterString.write(value.added, into: &buf)
         FfiConverterString.write(value.helper, into: &buf)
         FfiConverterString.write(value.helpers, into: &buf)
         FfiConverterString.write(value.steamRuntimePackage, into: &buf)
@@ -10742,6 +12459,336 @@ public func FfiConverterTypeXboxSignInPage_lower(_ value: XboxSignInPage) -> Rus
 }
 
 
+/**
+ * The artwork a player chooses for a program.
+ */
+
+public enum AddedArtwork: Equatable, Hashable {
+    
+    /**
+     * As tall as a box.
+     */
+    case cover
+    /**
+     * Wide, behind its page's title.
+     */
+    case hero
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AddedArtwork: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddedArtwork: FfiConverterRustBuffer {
+    typealias SwiftType = AddedArtwork
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddedArtwork {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .cover
+        
+        case 2: return .hero
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AddedArtwork, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .cover:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .hero:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedArtwork_lift(_ buf: RustBuffer) throws -> AddedArtwork {
+    return try FfiConverterTypeAddedArtwork.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedArtwork_lower(_ value: AddedArtwork) -> RustBuffer {
+    return FfiConverterTypeAddedArtwork.lower(value)
+}
+
+
+
+/**
+ * What kind of file the player picked.
+ */
+
+public enum AddedForm: Equatable, Hashable {
+    
+    /**
+     * A Mac application.
+     */
+    case application
+    /**
+     * A Windows program, the game itself or its installer: `installer`
+     * when its name calls it a setup or an installer.
+     */
+    case program(installer: Bool
+    )
+    /**
+     * A Windows Installer package, an .msi file, which only installs.
+     */
+    case package
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AddedForm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddedForm: FfiConverterRustBuffer {
+    typealias SwiftType = AddedForm
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddedForm {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .application
+        
+        case 2: return .program(installer: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 3: return .package
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AddedForm, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .application:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .program(installer):
+            writeInt(&buf, Int32(2))
+            FfiConverterBool.write(installer, into: &buf)
+            
+        
+        case .package:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedForm_lift(_ buf: RustBuffer) throws -> AddedForm {
+    return try FfiConverterTypeAddedForm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedForm_lower(_ value: AddedForm) -> RustBuffer {
+    return FfiConverterTypeAddedForm.lower(value)
+}
+
+
+
+/**
+ * What an Added program starts.
+ */
+
+public enum AddedProgramKind: Equatable, Hashable {
+    
+    /**
+     * A Mac application, which runs natively.
+     */
+    case mac
+    /**
+     * A Windows program on the Mac's disk, on the engine its Launch
+     * settings name.
+     */
+    case windows
+    /**
+     * A Windows program its installer put in its prefix, which runs in
+     * Rosetta's Wine.
+     */
+    case installed
+    /**
+     * An installer that has yet to install the program, in Rosetta's Wine.
+     */
+    case installer
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AddedProgramKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddedProgramKind: FfiConverterRustBuffer {
+    typealias SwiftType = AddedProgramKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddedProgramKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .mac
+        
+        case 2: return .windows
+        
+        case 3: return .installed
+        
+        case 4: return .installer
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AddedProgramKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .mac:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .windows:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .installed:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .installer:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedProgramKind_lift(_ buf: RustBuffer) throws -> AddedProgramKind {
+    return try FfiConverterTypeAddedProgramKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedProgramKind_lower(_ value: AddedProgramKind) -> RustBuffer {
+    return FfiConverterTypeAddedProgramKind.lower(value)
+}
+
+
+
+/**
+ * What the player adds a Windows program as.
+ */
+
+public enum AddedRole: Equatable, Hashable {
+    
+    case program
+    case installer
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AddedRole: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddedRole: FfiConverterRustBuffer {
+    typealias SwiftType = AddedRole
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddedRole {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .program
+        
+        case 2: return .installer
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AddedRole, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .program:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .installer:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedRole_lift(_ buf: RustBuffer) throws -> AddedRole {
+    return try FfiConverterTypeAddedRole.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddedRole_lower(_ value: AddedRole) -> RustBuffer {
+    return FfiConverterTypeAddedRole.lower(value)
+}
+
+
+
 
 public enum CloudChoice: Equatable, Hashable {
     
@@ -11034,6 +13081,7 @@ public enum CloudSavedState: Equatable, Hashable {
     case conflict
     case pending
     case unavailable
+    case noCloud
     case localChanges
     case lastFailed
     case synced
@@ -11069,13 +13117,15 @@ public struct FfiConverterTypeCloudSavedState: FfiConverterRustBuffer {
         
         case 5: return .unavailable
         
-        case 6: return .localChanges
+        case 6: return .noCloud
         
-        case 7: return .lastFailed
+        case 7: return .localChanges
         
-        case 8: return .synced
+        case 8: return .lastFailed
         
-        case 9: return .neverSynced
+        case 9: return .synced
+        
+        case 10: return .neverSynced
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -11105,20 +13155,24 @@ public struct FfiConverterTypeCloudSavedState: FfiConverterRustBuffer {
             writeInt(&buf, Int32(5))
         
         
-        case .localChanges:
+        case .noCloud:
             writeInt(&buf, Int32(6))
         
         
-        case .lastFailed:
+        case .localChanges:
             writeInt(&buf, Int32(7))
         
         
-        case .synced:
+        case .lastFailed:
             writeInt(&buf, Int32(8))
         
         
-        case .neverSynced:
+        case .synced:
             writeInt(&buf, Int32(9))
+        
+        
+        case .neverSynced:
+            writeInt(&buf, Int32(10))
         
         }
     }
@@ -11707,6 +13761,10 @@ public enum GameAccount: Equatable, Hashable {
     )
     case xbox(xuid: String
     )
+    /**
+     * The Mac's player, whose Added programs no storefront signs in.
+     */
+    case added
 
 
 
@@ -11740,6 +13798,8 @@ public struct FfiConverterTypeGameAccount: FfiConverterRustBuffer {
         case 4: return .xbox(xuid: try FfiConverterString.read(from: &buf)
         )
         
+        case 5: return .added
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -11767,6 +13827,10 @@ public struct FfiConverterTypeGameAccount: FfiConverterRustBuffer {
             writeInt(&buf, Int32(4))
             FfiConverterString.write(xuid, into: &buf)
             
+        
+        case .added:
+            writeInt(&buf, Int32(5))
+        
         }
     }
 }
@@ -11802,6 +13866,8 @@ public enum GameIdentity: Equatable, Hashable {
     )
     case xbox(accountId: String, productId: String
     )
+    case added(programId: String
+    )
 
 
 
@@ -11835,6 +13901,9 @@ public struct FfiConverterTypeGameIdentity: FfiConverterRustBuffer {
         case 4: return .xbox(accountId: try FfiConverterString.read(from: &buf), productId: try FfiConverterString.read(from: &buf)
         )
         
+        case 5: return .added(programId: try FfiConverterString.read(from: &buf)
+        )
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -11866,6 +13935,11 @@ public struct FfiConverterTypeGameIdentity: FfiConverterRustBuffer {
             writeInt(&buf, Int32(4))
             FfiConverterString.write(accountId, into: &buf)
             FfiConverterString.write(productId, into: &buf)
+            
+        
+        case let .added(programId):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(programId, into: &buf)
             
         }
     }
@@ -13177,6 +15251,10 @@ public enum SessionStorefront: Equatable, Hashable {
     case epic
     case gog
     case xbox
+    /**
+     * The Added programs, which no storefront sells.
+     */
+    case added
 
 
 
@@ -13206,6 +15284,8 @@ public struct FfiConverterTypeSessionStorefront: FfiConverterRustBuffer {
         
         case 4: return .xbox
         
+        case 5: return .added
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -13228,6 +15308,10 @@ public struct FfiConverterTypeSessionStorefront: FfiConverterRustBuffer {
         
         case .xbox:
             writeInt(&buf, Int32(4))
+        
+        
+        case .added:
+            writeInt(&buf, Int32(5))
         
         }
     }
@@ -14986,6 +17070,30 @@ fileprivate struct FfiConverterOptionTypeLibraryCache: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeAddedReport: FfiConverterRustBuffer {
+    typealias SwiftType = AddedReport?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeAddedReport.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeAddedReport.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeCloudQuestion: FfiConverterRustBuffer {
     typealias SwiftType = CloudQuestion?
 
@@ -15772,6 +17880,56 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAddedProgram: FfiConverterRustBuffer {
+    typealias SwiftType = [AddedProgram]
+
+    public static func write(_ value: [AddedProgram], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAddedProgram.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AddedProgram] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AddedProgram]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAddedProgram.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAddedShortcut: FfiConverterRustBuffer {
+    typealias SwiftType = [AddedShortcut]
+
+    public static func write(_ value: [AddedShortcut], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAddedShortcut.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AddedShortcut] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AddedShortcut]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAddedShortcut.read(from: &buf))
         }
         return seq
     }
@@ -16826,6 +18984,17 @@ public func diagnosticFiles(locations: ObeliskLocations, subject: DiagnosticsSub
 })
 }
 /**
+ * Sends what the runtime tells, such as where a storage failure happened,
+ * to `log`. Only the first call counts.
+ */
+public func setRuntimeLog(log: RuntimeLog)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_func_set_runtime_log(
+        FfiConverterTypeRuntimeLog_lower(log),uniffiCallStatus
+    )
+}
+}
+/**
  * `text` without the Metal HUD's frame lines, which bug reports leave out.
  */
 public func withoutMetalHudFrames(text: String) -> String  {
@@ -17197,6 +19366,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_obelisk_bridge_checksum_func_diagnostic_files() != 60320) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_obelisk_bridge_checksum_func_set_runtime_log() != 14443) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_obelisk_bridge_checksum_func_without_metal_hud_frames() != 20665) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -17278,7 +19450,49 @@ private let initializationResult: InitializationResult = {
     if (uniffi_obelisk_bridge_checksum_func_vr_runtime_info() != 39605) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_add() != 14584) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_cancel() != 47787) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_changed() != 50079) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_choose() != 6374) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_drive() != 11064) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_launch() != 53576) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_launch_settings() != 15983) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_pick() != 39142) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_remove() != 29858) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_rename() != 55969) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_set_artwork() != 7503) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_set_launch_settings() != 63614) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_addedprograms_state() != 14123) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_obelisk_bridge_checksum_method_credentialsave_save() != 31513) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_runtimelog_write() != 44829) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_obelisk_bridge_checksum_method_downloads_changed() != 19544) {
@@ -17464,10 +19678,22 @@ private let initializationResult: InitializationResult = {
     if (uniffi_obelisk_bridge_checksum_method_steamsession_acquisitions() != 3518) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_obelisk_bridge_checksum_method_steamsession_cloud_autocloud_metadata() != 51865) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_obelisk_bridge_checksum_method_steamsession_cloud_backup() != 9595) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_obelisk_bridge_checksum_method_steamsession_cloud_interruption_probe() != 17246) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_obelisk_bridge_checksum_method_steamsession_cloud_preferences() != 21560) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamsession_cloud_sdk_candidates() != 1694) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamsession_cloud_transfer_probe() != 23158) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_obelisk_bridge_checksum_method_steamsession_details() != 22596) {
@@ -17530,10 +19756,67 @@ private let initializationResult: InitializationResult = {
     if (uniffi_obelisk_bridge_checksum_method_steamsession_set_status() != 13167) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_connect_invite() != 34020) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_disconnect() != 21972) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_incoming_invitation() != 2401) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_incoming_message() != 62956) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_lobby_invite() != 16995) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_next_chat() != 26475) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_next_invites() != 34285) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_next_own_game() != 52730) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_own_game() != 56133) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_read_elsewhere() != 44124) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamchatfixture_typing() != 62764) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_obelisk_bridge_checksum_method_steamconnectionattempt_cancel() != 56619) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_obelisk_bridge_checksum_method_steamconnectionattempt_connect() != 40355) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamfriendsfixture_close() != 38754) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamfriendsfixture_disconnect() != 58396) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamfriendsfixture_friend_playing() != 12561) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamfriendsfixture_next_friends() != 52490) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamfriendsfixture_receive() != 17034) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamfriendsfixture_reconnect() != 4608) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamfriendsfixture_retry() != 11668) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_steamfriendsfixture_unreachable() != 65007) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_obelisk_bridge_checksum_method_webaccountsession_achievement_shares() != 13408) {
@@ -17605,6 +19888,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_obelisk_bridge_checksum_method_xboxsignin_user_agent() != 63880) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_obelisk_bridge_checksum_constructor_addedprograms_new() != 22655) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_obelisk_bridge_checksum_constructor_downloads_new() != 22984) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -17632,7 +19918,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_obelisk_bridge_checksum_constructor_steamsession_connect() != 59461) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_obelisk_bridge_checksum_constructor_steamchatfixture_new() != 16613) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_obelisk_bridge_checksum_constructor_steamconnectionattempt_new() != 29670) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_constructor_steamfriendsfixture_new() != 31042) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_obelisk_bridge_checksum_constructor_webaccountsession_restore() != 49123) {
@@ -17646,6 +19938,7 @@ private let initializationResult: InitializationResult = {
     }
 
     uniffiCallbackInitCredentialSave()
+    uniffiCallbackInitRuntimeLog()
     return InitializationResult.ok
 }()
 

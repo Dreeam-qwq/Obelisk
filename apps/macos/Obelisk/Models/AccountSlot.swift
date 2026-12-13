@@ -34,10 +34,12 @@ struct AccountSlot: Hashable, Sendable, Identifiable {
     var suffix: String { name.isEmpty ? "" : "-" + name }
 }
 
-/// What the sidebar shows: Home, one storefront account's library, Custom, VR, or Settings.
+/// What the sidebar shows: Home, one storefront account's library, Other, Custom, VR, or Settings.
 enum LibraryTab: Hashable, Sendable {
     case home
     case account(AccountSlot)
+    /// The games and applications the player added, from no storefront.
+    case other
     case custom
     case vr
     case settings
@@ -47,6 +49,7 @@ enum LibraryTab: Hashable, Sendable {
         switch self {
         case .home: .home
         case .account(let slot): slot.section
+        case .other: .other
         case .custom: .custom
         case .vr: .vr
         case .settings: .settings

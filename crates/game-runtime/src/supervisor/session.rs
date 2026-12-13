@@ -633,6 +633,8 @@ pub(crate) fn serve<L: Launch>(
     // Journal, then listener, then acknowledgement. Losing the parent here
     // never revokes an accepted launch or ownership of its game.
     let _ = storage::send(&mut output, &session.record());
+    // Obelisk closes this pipe once it read the acknowledgement: the output
+    // goes now, before any Cloud work, so its writer can stop sending there.
     drop(output);
     let alive = |id: &str| owner.session_alive(id, inspect);
     let outcome = executor.block_on(async {
@@ -725,7 +727,7 @@ async fn run<L: Launch>(
     let target = loop {
         let (target, architecture) = launch.target(session).await?;
         session.check()?;
-        if architecture == Some(Architecture::Intel) && cfg!(target_arch = "aarch64") {
+        if architecture.is_some_and(Architecture::translated) {
             if refreshed {
                 // A second interruption cannot loop over fresh launch
                 // credentials indefinitely. Fail if availability changed.

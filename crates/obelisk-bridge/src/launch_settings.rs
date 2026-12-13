@@ -367,7 +367,7 @@ mod tests {
         let view = launch_settings::of(
             std::path::Path::new("/nowhere"),
             profile::Game::Steam { app_id: 42 },
-            std::path::Path::new("/nowhere"),
+            game_runtime::wine::Install::new(std::path::Path::new("/nowhere")),
             None,
             None,
         );
@@ -432,7 +432,7 @@ mod tests {
         let view = launch_settings::choose(
             library.path(),
             profile::Game::Steam { app_id: 42 },
-            std::path::Path::new("/nowhere"),
+            game_runtime::wine::Install::new(std::path::Path::new("/nowhere")),
             None,
             None,
             choices.into(),
@@ -536,7 +536,7 @@ mod tests {
         let view = launch_settings::choose(
             library.path(),
             profile::Game::Steam { app_id: 42 },
-            std::path::Path::new("/nowhere"),
+            game_runtime::wine::Install::new(std::path::Path::new("/nowhere")),
             None,
             Some(144),
             LaunchChoices {
@@ -567,7 +567,7 @@ mod tests {
             let view = launch_settings::choose(
                 library.path(),
                 profile::Game::Steam { app_id: 42 },
-                std::path::Path::new("/nowhere"),
+                game_runtime::wine::Install::new(std::path::Path::new("/nowhere")),
                 None,
                 None,
                 choices.into(),

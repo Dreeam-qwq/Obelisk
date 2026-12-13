@@ -3,7 +3,7 @@
 //! the state and forwards the player's answers.
 use crate::{ObeliskLocations, SteamHostState, steam_chat::SteamGameInvite};
 use game_runtime::{
-    Locations, cloud, epic, gog, protocol,
+    Locations, added, cloud, epic, gog, protocol,
     runtimes::{self, Answer, Runtimes},
     sessions::{self, Failure, Sessions, Storefront, Supervised},
     steam, supervisor, xbox,
@@ -211,10 +211,20 @@ impl From<cloud::Status> for CloudStatus {
 /// The account an answer or a revocation names.
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum GameAccount {
-    Steam { steam_id: u64 },
-    Epic { account_id: String },
-    Gog { user_id: String },
-    Xbox { xuid: String },
+    Steam {
+        steam_id: u64,
+    },
+    Epic {
+        account_id: String,
+    },
+    Gog {
+        user_id: String,
+    },
+    Xbox {
+        xuid: String,
+    },
+    /// The Mac's player, whose Added programs no storefront signs in.
+    Added,
 }
 
 /// A refused or failed session call, as a localization key.
@@ -365,6 +375,23 @@ impl Bridged for gog::Gog {
     }
 }
 
+impl Bridged for added::Added {
+    fn account(account: GameAccount) -> Option<String> {
+        match account {
+            GameAccount::Added => Some(added::PLAYER.to_owned()),
+            _ => None,
+        }
+    }
+    fn game_account(_: &String) -> GameAccount {
+        GameAccount::Added
+    }
+    fn identity(game: &String, _: &String) -> GameIdentity {
+        GameIdentity::Added {
+            program_id: game.clone(),
+        }
+    }
+}
+
 impl Bridged for xbox::Xbox {
     fn account(account: GameAccount) -> Option<String> {
         match account {
@@ -392,6 +419,8 @@ pub enum SessionStorefront {
     Epic,
     Gog,
     Xbox,
+    /// The Added programs, which no storefront sells.
+    Added,
 }
 
 /// The game and account a launch is admitted for.
@@ -413,6 +442,9 @@ pub enum GameIdentity {
     Xbox {
         account_id: String,
         product_id: String,
+    },
+    Added {
+        program_id: String,
     },
 }
 
@@ -705,6 +737,7 @@ pub(crate) enum Storefronts {
     Epic(Arc<Sessions<epic::Epic>>),
     Gog(Arc<Sessions<gog::Gog>>),
     Xbox(Arc<Sessions<xbox::Xbox>>),
+    Added(Arc<Sessions<added::Added>>),
 }
 
 /// Runs `$body` with the Game sessions as `$sessions`, whichever storefront
@@ -716,6 +749,7 @@ macro_rules! each {
             Storefronts::Epic($sessions) => $body,
             Storefronts::Gog($sessions) => $body,
             Storefronts::Xbox($sessions) => $body,
+            Storefronts::Added($sessions) => $body,
         }
     };
 }
@@ -836,24 +870,34 @@ impl StorefrontSessions {
     /// locations: those must name the same places.
     #[uniffi::constructor]
     pub fn new(storefront: SessionStorefront, locations: ObeliskLocations) -> Arc<Self> {
-        let helper = Path::new(&locations.helper);
-        let runtimes = runtimes(&(&locations).into());
+        let locations = Locations::from(&locations);
+        let helper = &locations.helper;
+        let runtimes = runtimes(&locations);
         Self::with(match storefront {
             SessionStorefront::Steam => Storefronts::Steam(Arc::new(Sessions::new(
-                supervisor_recovery(Path::new(&locations.steam_sessions), helper),
+                supervisor_recovery(&locations.steam_sessions, helper),
                 runtimes,
+                &locations,
             ))),
             SessionStorefront::Epic => Storefronts::Epic(Arc::new(Sessions::new(
-                supervisor_recovery(Path::new(&locations.epic_sessions), helper),
+                supervisor_recovery(&locations.epic_sessions, helper),
                 runtimes,
+                &locations,
             ))),
             SessionStorefront::Gog => Storefronts::Gog(Arc::new(Sessions::new(
-                supervisor_recovery(Path::new(&locations.gog_sessions), helper),
+                supervisor_recovery(&locations.gog_sessions, helper),
                 runtimes,
+                &locations,
             ))),
             SessionStorefront::Xbox => Storefronts::Xbox(Arc::new(Sessions::new(
-                supervisor_recovery(Path::new(&locations.xbox_sessions), helper),
+                supervisor_recovery(&locations.xbox_sessions, helper),
                 runtimes,
+                &locations,
+            ))),
+            SessionStorefront::Added => Storefronts::Added(Arc::new(Sessions::new(
+                supervisor_recovery(&locations.added_sessions, helper),
+                runtimes,
+                &locations,
             ))),
         })
     }
@@ -1208,10 +1252,12 @@ mod tests {
     #[tokio::test]
     async fn another_storefronts_sessions_refuse_steam_controls() {
         let root = tempfile::tempdir().unwrap();
-        let runtimes = Runtimes::new(&Locations::new(root.path(), root.path(), root.path()));
+        let locations = Locations::new(root.path(), root.path(), root.path());
+        let runtimes = Runtimes::new(&locations);
         let sessions = StorefrontSessions::with(Storefronts::Gog(Arc::new(Sessions::new(
             Box::new(|| Ok(None)),
             runtimes,
+            &locations,
         ))));
         let refused = |result: Result<(), GameSessionError>| match result {
             Err(GameSessionError::Failure { reason }) => reason,
@@ -1236,10 +1282,12 @@ mod tests {
     #[tokio::test]
     async fn steam_sessions_refuse_controls_without_a_running_game() {
         let root = tempfile::tempdir().unwrap();
-        let runtimes = Runtimes::new(&Locations::new(root.path(), root.path(), root.path()));
+        let locations = Locations::new(root.path(), root.path(), root.path());
+        let runtimes = Runtimes::new(&locations);
         let sessions = StorefrontSessions::with(Storefronts::Steam(Arc::new(Sessions::new(
             Box::new(|| Ok(None)),
             runtimes,
+            &locations,
         ))));
         let refused = |result: Result<(), GameSessionError>| match result {
             Err(GameSessionError::Failure { reason }) => reason,
