@@ -21,7 +21,21 @@ mkdir -p .build
 VOILE_LINUX="$PWD/.build/current/linux" python3 test.py --repeat 2
 ```
 
-This clones the entire FX runtime and overlays only the guest GStreamer
+To include macOS input source switching, build the matching local
+`voile-lkd` branch (`dev/fx` based on `v0.1.14-metalfx`, commit `4404cd0`).
+Use this instead of the build command above, then run the same regression:
+
+```sh
+../../../voile-lkd/wsd/build.sh
+FX_WSD="$PWD/../../../voile-lkd/wsd/bin/wsd" ./build.sh "$PWD/.build/current"
+```
+
+Only use your own trusted wsd build; an ad hoc signature checks integrity, not
+authorship. In the game application menu use **Switch Input Source**, or the
+enabled macOS Control-Space and Control-Option-Space shortcuts. This changes
+the host input source, not Wine IME composition or the game's Tab binding.
+
+By default this clones the entire FX runtime and overlays only the guest GStreamer
 core, selected base components, scanner, gst-libav and license files.
 It keeps FX's streaming plugins, FFmpeg, Wine, overlay metadata and macOS
 engine. It checks the elements in a fresh guest home before publishing the

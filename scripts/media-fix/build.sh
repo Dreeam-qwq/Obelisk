@@ -44,6 +44,14 @@ for module in gstreamer gst-plugins-base gst-libav; do
 done
 cp "$voile/LICENSE" "$runtime/licenses/linux/gst-libav-GPL.txt"
 
+# Optional local window server built from the matching FX protocol revision.
+if [[ -n "${FX_WSD:-}" ]]; then
+    codesign --verify --strict "$FX_WSD"
+    lipo -verify_arch arm64 "$FX_WSD"
+    install -m 755 "$FX_WSD" "$linux/engine/wsd"
+    codesign --verify --strict "$linux/engine/wsd"
+fi
+
 # Load from the clone, not a user registry, build directory or modified plugin path.
 mkdir -m 700 "$work/home"
 FEXDARWIN_LKD=1 FEXDARWIN_ROOT="$linux/root" FEXDARWIN_ROOT_RO=1 \
