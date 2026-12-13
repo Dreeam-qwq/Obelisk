@@ -429,7 +429,16 @@ pub(crate) struct Host {
 }
 impl Host {
     pub(crate) fn environment(&self) -> std::collections::HashMap<String, String> {
-        self.prepared.consumer_environment(&self.service)
+        let environment = self.prepared.consumer_environment(&self.service);
+        // The scripted host has no discovery dylib. Some CI Macs honor the
+        // loader setting even for /bin/sh and abort before the fixture runs.
+        #[cfg(test)]
+        if self.service == "fixture" {
+            let mut environment = environment;
+            environment.remove("DYLD_INSERT_LIBRARIES");
+            return environment;
+        }
+        environment
     }
     /// The Steam components it runs from, which the game's own Steam API
     /// loads too.
