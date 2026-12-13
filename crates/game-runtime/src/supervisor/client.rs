@@ -364,6 +364,23 @@ impl<P: Provider> Client<P> {
         Ok(())
     }
 
+    pub(crate) fn answer_camera(
+        &self,
+        account: &P::Account,
+        directory: Option<String>,
+    ) -> Result<(), Error> {
+        self.command(
+            Some(account),
+            Command::Camera {
+                id: self.id.clone(),
+                account_id: account.clone(),
+                directory: directory.map(Into::into),
+            },
+            true,
+        )
+        .map(|_| ())
+    }
+
     pub fn resume_after_rosetta(
         &self,
         account_id: &P::Account,

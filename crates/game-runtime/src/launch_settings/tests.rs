@@ -1,6 +1,54 @@
 use super::*;
 use crate::profile::Game;
 
+#[test]
+fn camera_is_a_local_preference_per_installation_not_a_profile_grant() {
+    let dir = tempfile::tempdir().unwrap();
+    let library = dir.path();
+    let game = Install::new(Path::new("/games/game"));
+    let read = |install| of(library, ELDEN_RING, install, None, None);
+    assert!(read(game).settings.camera_key.is_none());
+    write_choices_file(library, r#"{"engine":"Linux"}"#);
+    assert!(read(game).settings.camera_key.is_none());
+    let key = "ab".repeat(32);
+    let choices = Choices {
+        camera_key: Some(key.clone()),
+        ..Choices::default()
+    };
+    choose(library, ELDEN_RING, game, None, None, choices.clone()).unwrap();
+    assert_eq!(read(game).settings.camera_key, Some(key));
+    assert!(
+        read(Install::new(Path::new("/games/other-version")))
+            .settings
+            .camera_key
+            .is_none()
+    );
+    for engine in [
+        Engine::ProtonExperimental,
+        Engine::ProtonGe,
+        Engine::Rosetta,
+    ] {
+        let view = chosen(
+            ELDEN_RING,
+            Choices {
+                engine: Some(engine),
+                ..choices.clone()
+            },
+        );
+        assert!(view.settings.camera_key.is_none());
+    }
+    let invalid = chosen(
+        ELDEN_RING,
+        Choices {
+            camera_key: Some("raw-id".into()),
+            ..choices
+        },
+    );
+    assert!(invalid.settings.camera_key.is_none());
+    choose(library, ELDEN_RING, game, None, None, Choices::default()).unwrap();
+    assert!(read(game).settings.camera_key.is_none());
+}
+
 /// A game no profile names.
 const OTHER: Game<'static> = Game::Steam { app_id: 42 };
 /// A game whose profile names the Linux engine and D3DMetal.
@@ -128,6 +176,7 @@ fn every_kind_of_choices() -> [Choices; 5] {
             game_mode: Some(true),
             frame_cap: None,
             vr_mode: None,
+            camera_key: None,
         },
         Choices {
             arguments: Some("-dx11 \"+exec autoexec.cfg\"".into()),
@@ -1214,6 +1263,7 @@ fn every_choice() -> Choices {
         emulate_modes: true,
         scroll_percent: Some(150),
         vr_mode: Some(crate::vr::VrMode::Auto),
+        camera_key: None,
     }
 }
 

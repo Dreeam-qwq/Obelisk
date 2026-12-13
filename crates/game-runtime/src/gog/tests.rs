@@ -101,6 +101,7 @@ fn a_gog_configuration_is_unsupported_unless_its_ids_are_valid() {
 
 fn snapshot(cloud: crate::cloud::Status) -> Snapshot {
     Snapshot {
+        camera: None,
         version: crate::supervisor::journal::VERSION,
         id: uuid::Uuid::new_v4().to_string(),
         account_id: ACCOUNT.into(),

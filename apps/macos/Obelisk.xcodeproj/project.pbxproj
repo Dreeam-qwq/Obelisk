@@ -15,6 +15,7 @@
 		06A2E7B35FF8CDD974CB154C /* HomeShelvesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 772284AC32E9CF1E955A5C2C /* HomeShelvesTests.swift */; };
 		0747E1014E1E96FF6514AD2D /* OtherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD2425C9136DAA2110FC41C /* OtherView.swift */; };
 		07746A47248B5F6B29285D8B /* SteamChatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98896818E177E50643B725E4 /* SteamChatTests.swift */; };
+		07A0D6E80D2B11A9A279E4E0 /* OBCameraSession.m in Sources */ = {isa = PBXBuildFile; fileRef = EB8C52A0D43C82D6D5861CC5 /* OBCameraSession.m */; };
 		0A890F610C2A8119379B1635 /* SteamCloudSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3409EA5B4C27A6B25FE802E /* SteamCloudSheets.swift */; };
 		0BA31F6C7988B5C45E9C96A7 /* XboxModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 325791BF1C2353E85C989FBF /* XboxModelTests.swift */; };
 		0BF358F727A5AB72FE492C37 /* XboxKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = B72284AA1B4CA71F77B3CBFB /* XboxKeychain.swift */; };
@@ -62,6 +63,7 @@
 		5A51754B0A8B4EB911FF3879 /* SteamPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9208A23D3DCEDF9EE840680 /* SteamPresentationTests.swift */; };
 		5A9502F3490C939C15850F17 /* AccountSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA69507A544E570B4E8A3620 /* AccountSlot.swift */; };
 		5ABAD13D6634706AC072D391 /* StableScroller.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17790D9EF310DDE4575244C /* StableScroller.swift */; };
+		5AFC218179A096EAE7D47B84 /* CameraInput.m in Sources */ = {isa = PBXBuildFile; fileRef = 3DC9ACDBF037D3903D1AB39E /* CameraInput.m */; };
 		5B26F9999F8210F1EFD3083A /* GameVersionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3129EB5421939DE94CE77A45 /* GameVersionTests.swift */; };
 		5C07690BFA59D8106812E471 /* VRChatSDKBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A58C29B030C08704730F7354 /* VRChatSDKBridge.swift */; };
 		5D721DE96425D4812689BD9E /* CloudModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0972C37E6066B1BD402A0C44 /* CloudModel.swift */; };
@@ -187,6 +189,7 @@
 		ECDA6F722F01D81CE80637FF /* GameAboutSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C9DC6CA30F14C8BB08C1729 /* GameAboutSection.swift */; };
 		ED5C42CC49F790737B495BD0 /* WebAccountFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9345789C463FC7413F7CCB38 /* WebAccountFixtures.swift */; };
 		EDF07CD0F5535211AB94A119 /* AccountLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 488BC8D9551B8EBFE222BE71 /* AccountLibrary.swift */; };
+		EDFC162BC0517904CE7EC88F /* CameraSharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2C975526C6D24C4E16A5D62 /* CameraSharing.swift */; };
 		EE0F0E851CD1F565CA6CBC5C /* GameOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15F3297FD4BFB48F4C62413B /* GameOverlay.swift */; };
 		EE5A809635C7CEE418AE0561 /* GameVersions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 584FCCA9C21BB96C1A1AED7C /* GameVersions.swift */; };
 		EFAA71EBF1815622B1EA4101 /* SteamChatModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC8F8335F19E94B8A9966344 /* SteamChatModel.swift */; };
@@ -257,6 +260,7 @@
 		3C0880046EB4E1E1E0E37E50 /* RememberedSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RememberedSession.swift; sourceTree = "<group>"; };
 		3C3B2AB2EE55B5D748B66466 /* StorefrontLibraryFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorefrontLibraryFilterTests.swift; sourceTree = "<group>"; };
 		3C4EC52AA5CAB971287DAE38 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		3DC9ACDBF037D3903D1AB39E /* CameraInput.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CameraInput.m; sourceTree = "<group>"; };
 		3E5DE05340A2B62BB37C9B82 /* AccountSlotFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSlotFixtures.swift; sourceTree = "<group>"; };
 		3EFDB7A53D56AC5DBAF68DFF /* PerformanceReportsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceReportsTests.swift; sourceTree = "<group>"; };
 		4024CE602258C52687872633 /* CloudIndicatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudIndicatorTests.swift; sourceTree = "<group>"; };
@@ -298,6 +302,7 @@
 		71B84A879738CA0A8065D8D8 /* WebPagePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebPagePanel.swift; sourceTree = "<group>"; };
 		7298188EC35A04AFEA0DB706 /* SteamSessionConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SteamSessionConnection.swift; sourceTree = "<group>"; };
 		72D237960BFC8153E4DEA065 /* SignInControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInControls.swift; sourceTree = "<group>"; };
+		7396FAFA7DCFA3EDF02D7764 /* CameraInput.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CameraInput.h; sourceTree = "<group>"; };
 		73D2C6DE75D09DE47D45318B /* EpicView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpicView.swift; sourceTree = "<group>"; };
 		74702AF1D02D1FB7FC66DBDB /* StorefrontBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorefrontBrowser.swift; sourceTree = "<group>"; };
 		76D414F19406A94BFBD8D0CC /* AccountStandingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStandingTests.swift; sourceTree = "<group>"; };
@@ -309,6 +314,7 @@
 		7F670A99BC3DECB5C93E0306 /* ArtworkCropSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkCropSheet.swift; sourceTree = "<group>"; };
 		823595F73643BECD79DA124E /* GameAchievementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameAchievementsView.swift; sourceTree = "<group>"; };
 		848352AF08AFDB94B4332D09 /* StorefrontAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorefrontAccount.swift; sourceTree = "<group>"; };
+		84DAC85F00FB1C5FEC64ADFF /* OBCameraSession.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OBCameraSession.h; sourceTree = "<group>"; };
 		859EE14F261D8FD0DEFBCC1C /* GameInstallationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameInstallationManager.swift; sourceTree = "<group>"; };
 		8B20627E357FFAEBA65BACEF /* CoverShelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverShelf.swift; sourceTree = "<group>"; };
 		9345789C463FC7413F7CCB38 /* WebAccountFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAccountFixtures.swift; sourceTree = "<group>"; };
@@ -397,6 +403,7 @@
 		E942798E9AD37FBE90168834 /* AppLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLifecycle.swift; sourceTree = "<group>"; };
 		EAA2C84144FC2C5DC099E64D /* AddedProgramsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddedProgramsModel.swift; sourceTree = "<group>"; };
 		EAB2A93A1E1E6028B8B03C93 /* FakeInstallations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeInstallations.swift; sourceTree = "<group>"; };
+		EB8C52A0D43C82D6D5861CC5 /* OBCameraSession.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OBCameraSession.m; sourceTree = "<group>"; };
 		EBAA0CD97D82EE9E60BFD1BA /* SupportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportSheet.swift; sourceTree = "<group>"; };
 		ECD15DB5FA16A2A85475AED7 /* CustomGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomGame.swift; sourceTree = "<group>"; };
 		EE0F686CB722D6757F5466EC /* LaunchHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchHistory.swift; sourceTree = "<group>"; };
@@ -404,6 +411,7 @@
 		F08BD9F8D603260100C40D78 /* SteamInvitationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SteamInvitationsTests.swift; sourceTree = "<group>"; };
 		F0B107D565DA2DAE5CFF946B /* DeveloperModals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeveloperModals.swift; sourceTree = "<group>"; };
 		F17790D9EF310DDE4575244C /* StableScroller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StableScroller.swift; sourceTree = "<group>"; };
+		F2C975526C6D24C4E16A5D62 /* CameraSharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSharing.swift; sourceTree = "<group>"; };
 		F342192BE655D715D208BD7D /* GogModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GogModel.swift; sourceTree = "<group>"; };
 		F40F3B450D775C6607B9463D /* EpicModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpicModelTests.swift; sourceTree = "<group>"; };
 		F557A4908FA105F51680717E /* GameAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameAction.swift; sourceTree = "<group>"; };
@@ -648,6 +656,7 @@
 			children = (
 				39E4540585A9D406FCE1303E /* App */,
 				1E3C95ACA6D803280808099C /* Bridge */,
+				E17F310482CA9CBD386DB0A9 /* Camera */,
 				E687E8DB5F52B67D61BDBD08 /* DesignSystem */,
 				6993086A162E041E04FE7204 /* Features */,
 				75ED6C9D91693DC390C88B60 /* Models */,
@@ -772,6 +781,18 @@
 				A81C3CDA0864A7B9D92047F9 /* Localizable.xcstrings */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		E17F310482CA9CBD386DB0A9 /* Camera */ = {
+			isa = PBXGroup;
+			children = (
+				7396FAFA7DCFA3EDF02D7764 /* CameraInput.h */,
+				3DC9ACDBF037D3903D1AB39E /* CameraInput.m */,
+				F2C975526C6D24C4E16A5D62 /* CameraSharing.swift */,
+				84DAC85F00FB1C5FEC64ADFF /* OBCameraSession.h */,
+				EB8C52A0D43C82D6D5861CC5 /* OBCameraSession.m */,
+			);
+			path = Camera;
 			sourceTree = "<group>";
 		};
 		E5D83CA8502214F5E1BE932A /* Products */ = {
@@ -1100,6 +1121,8 @@
 				FE45550C7AAADD5203DF3178 /* BugReportSheet.swift in Sources */,
 				8B02B34486F629D52B28DA07 /* BugReports.swift in Sources */,
 				B3B05906FF7E3CA901417773 /* CachedArtwork.swift in Sources */,
+				5AFC218179A096EAE7D47B84 /* CameraInput.m in Sources */,
+				EDFC162BC0517904CE7EC88F /* CameraSharing.swift in Sources */,
 				FFA164D07D4F94ADA7C57693 /* CloudIndicator.swift in Sources */,
 				5D721DE96425D4812689BD9E /* CloudModel.swift in Sources */,
 				90FDA129C02A8FA8F7AAE4E0 /* CoverShelf.swift in Sources */,
@@ -1157,6 +1180,7 @@
 				2D9F4C074E2AD68BB3D5FE19 /* LibraryTile.swift in Sources */,
 				88BC05B9F0A049AA41CD7719 /* MarkdownText.swift in Sources */,
 				D8BD905FF798431822DA706E /* NetworkPath.swift in Sources */,
+				07A0D6E80D2B11A9A279E4E0 /* OBCameraSession.m in Sources */,
 				E8B9DF1A5C3098A3F2C6719C /* ObeliskApp.swift in Sources */,
 				4F2E7ADCF151628CAC75717D /* ObeliskBridge.swift in Sources */,
 				5FFAFD709594994546AAFA97 /* ObeliskCards.swift in Sources */,
@@ -1257,6 +1281,8 @@
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/Obelisk/Bridge/Generated";
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDevelopmentRegion = en;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Obelisk shares video from your selected camera with a game only when you allow it.";
+				INFOPLIST_KEY_NSCameraUseContinuityCameraDeviceType = YES;
 				INFOPLIST_KEY_NSHighResolutionCapable = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Obelisk FX discovers and streams VR games to your Meta Quest over your local network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Games launched by Obelisk can use your microphone for in-game voice chat.";
@@ -1266,6 +1292,7 @@
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Obelisk/Bridge/Generated";
+				SWIFT_OBJC_BRIDGING_HEADER = Obelisk/Camera/OBCameraSession.h;
 			};
 			name = Debug;
 		};
@@ -1349,6 +1376,8 @@
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/Obelisk/Bridge/Generated";
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDevelopmentRegion = en;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Obelisk shares video from your selected camera with a game only when you allow it.";
+				INFOPLIST_KEY_NSCameraUseContinuityCameraDeviceType = YES;
 				INFOPLIST_KEY_NSHighResolutionCapable = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Obelisk FX discovers and streams VR games to your Meta Quest over your local network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Games launched by Obelisk can use your microphone for in-game voice chat.";
@@ -1358,6 +1387,7 @@
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Obelisk/Bridge/Generated";
+				SWIFT_OBJC_BRIDGING_HEADER = Obelisk/Camera/OBCameraSession.h;
 			};
 			name = Release;
 		};

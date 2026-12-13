@@ -113,6 +113,7 @@ fn an_xbox_installation_seals_its_programs_and_names_its_game_by_product() {
 
 fn snapshot(cloud: crate::cloud::Status) -> Snapshot {
     Snapshot {
+        camera: None,
         version: crate::supervisor::journal::VERSION,
         id: uuid::Uuid::new_v4().to_string(),
         account_id: ACCOUNT.into(),

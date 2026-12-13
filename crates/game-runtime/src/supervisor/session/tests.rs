@@ -14,6 +14,8 @@ mod recording;
 pub(crate) struct Script {
     /// The game's shell body, run in the test directory.
     pub game: String,
+    #[serde(default)]
+    pub camera: bool,
     /// Cloud preparation waits until `release-cloud` exists.
     pub hold_cloud: bool,
     /// Cloud preparation asks a question and waits for its answer.

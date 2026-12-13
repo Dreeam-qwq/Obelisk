@@ -145,6 +145,15 @@ pub struct Played {
     pub voile: Option<String>,
 }
 
+/// Only attached to an Observe reply, never to the journal or launch log.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CameraOffer {
+    pub title: String,
+    pub key: String,
+    pub engine: PathBuf,
+    pub supported: bool,
+}
+
 /// A Game session as its supervisor journals it. Ownership (the supervisor,
 /// game, starting helper and socket) decides the Reservation.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -169,6 +178,8 @@ pub struct Record<P: Provider> {
     /// Client-side confidence in the control connection, never persisted.
     #[serde(skip)]
     pub reconnecting: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub camera: Option<CameraOffer>,
     pub supervisor: Identity,
     pub game: Option<Identity>,
     #[serde(default)]
@@ -272,6 +283,11 @@ pub(crate) enum Command<P: Provider> {
     Revoke {
         id: String,
         account_id: P::Account,
+    },
+    Camera {
+        id: String,
+        account_id: P::Account,
+        directory: Option<PathBuf>,
     },
     ResumeAfterRosetta {
         id: String,

@@ -169,6 +169,8 @@ struct LaunchSettingsSheet: View {
     let gameName: String
     var offersProtonExperimental: Bool = LaunchSettingsSheet.liveOffersProtonExperimental
     var offersProtonGe: Bool = LaunchSettingsSheet.liveOffersProtonGe
+    @State private var offersCamera = false
+    @State private var catalog: CameraCatalog?
     @FocusState private var editsArguments: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -228,6 +230,7 @@ struct LaunchSettingsSheet: View {
                             gameModeRow(settings)
                         }
                     }
+                    ObeliskCard { cameraRow(settings) }
                     ObeliskCard { scrollPercentRow(settings) }
                     SheetSection(title: L10n.string("ui.launch_settings.cpu")) {
                         ObeliskCard { translatorRow }
@@ -345,6 +348,65 @@ struct LaunchSettingsSheet: View {
                 .modifier(SignInWell(isFocused: editsArguments))
                 .accessibilityIdentifier("launch-settings-arguments")
         }
+    }
+
+    private func cameraRow(_ settings: LaunchSettings) -> some View {
+        let current = settings.choices.cameraKey
+        let supported = settings.engine == .linux && offersCamera
+        let selected = catalog?.devices.first { $0.id == current }
+        return wideRow(title: L10n.string("ui.camera.title")) {
+            SymbolTile(name: "video.fill", colors: TileColors.violet)
+        } detail: {
+            if !supported {
+                Text(L10n.string("ui.camera.unsupported"))
+            } else if let catalog, catalog.state != .waiting {
+                Text(catalog.state.message)
+            } else if current != nil && selected == nil && catalog != nil {
+                Text(OBCameraState.missing.message)
+            } else {
+                Text(L10n.string("ui.camera.detail"))
+            }
+        } control: {
+            HStack {
+                if supported, let catalog, !catalog.devices.isEmpty {
+                    Menu(selected?.name ?? L10n.string("ui.camera.choose")) {
+                        ForEach(catalog.devices) { device in
+                            Button(device.name) { model.choose { $0.cameraKey = device.id } }
+                        }
+                    }
+                }
+                if supported {
+                    Button {
+                        OBCameraSession.requestVideoAccess { access in
+                            Task { @MainActor in
+                                catalog = access == .waiting ? await CameraCatalog.read() : CameraCatalog(state: access)
+                            }
+                        }
+                    } label: {
+                        if catalog?.devices.isEmpty == false {
+                            Image(systemName: "arrow.clockwise")
+                        } else {
+                            Text(L10n.string("ui.camera.choose"))
+                        }
+                    }
+                    .accessibilityLabel(L10n.string("ui.camera.choose"))
+                }
+                if current != nil {
+                    Button(L10n.string("ui.camera.off")) { model.choose { $0.cameraKey = nil } }
+                }
+            }
+        }
+        .task(id: settings.engine) {
+            offersCamera = false
+            catalog = nil
+            guard !AppIdentity.isTestHost, settings.engine == .linux else { return }
+            let locations = ObeliskLocations.live
+            let supported = await Task.detached { linuxCameraAvailable(locations: locations) }.value
+            guard !Task.isCancelled else { return }
+            offersCamera = supported
+            if supported && current != nil { catalog = await CameraCatalog.read() }
+        }
+        .accessibilityIdentifier("launch-settings-camera")
     }
 
     private func engineRow(_ settings: LaunchSettings) -> some View {

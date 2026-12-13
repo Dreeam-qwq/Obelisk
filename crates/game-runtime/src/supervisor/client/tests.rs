@@ -100,6 +100,7 @@ impl<P: Sample> Fixture<P> {
         let sessions = root.path().join("sessions");
         crate::files::private_directory(&sessions).unwrap();
         let record = Record::<P> {
+            camera: None,
             version: journal::VERSION,
             id: uuid::Uuid::new_v4().to_string(),
             account_id: P::account(),

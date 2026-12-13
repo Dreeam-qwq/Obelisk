@@ -466,6 +466,11 @@ uint64_t uniffi_obelisk_bridge_fn_constructor_storefrontsessions_new(RustBuffer 
 uint64_t uniffi_obelisk_bridge_fn_method_storefrontsessions_accept_invite(uint64_t ptr, RustBuffer session_id, uint64_t friend_steam_id, RustBuffer invite
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_FN_METHOD_STOREFRONTSESSIONS_ANSWER_CAMERA
+#define UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_FN_METHOD_STOREFRONTSESSIONS_ANSWER_CAMERA
+uint64_t uniffi_obelisk_bridge_fn_method_storefrontsessions_answer_camera(uint64_t ptr, RustBuffer session_id, RustBuffer directory
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_FN_METHOD_STOREFRONTSESSIONS_ANSWER_VOILE_UPDATE
 #define UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_FN_METHOD_STOREFRONTSESSIONS_ANSWER_VOILE_UPDATE
 void uniffi_obelisk_bridge_fn_method_storefrontsessions_answer_voile_update(uint64_t ptr, RustBuffer session_id, RustBuffer answer, RustCallStatus *_Nonnull out_status
@@ -1350,6 +1355,11 @@ RustBuffer uniffi_obelisk_bridge_fn_func_gog_login_url(RustCallStatus *_Nonnull 
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_FN_FUNC_LINUX_CAMERA_AVAILABLE
+#define UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_FN_FUNC_LINUX_CAMERA_AVAILABLE
+int8_t uniffi_obelisk_bridge_fn_func_linux_camera_available(RustBuffer locations, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_FN_FUNC_SET_DISPLAY_REFRESH_RATE
 #define UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_FN_FUNC_SET_DISPLAY_REFRESH_RATE
 void uniffi_obelisk_bridge_fn_func_set_display_refresh_rate(uint32_t hertz, RustCallStatus *_Nonnull out_status
@@ -1820,6 +1830,12 @@ uint16_t uniffi_obelisk_bridge_checksum_func_gog_login_url(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_CHECKSUM_FUNC_LINUX_CAMERA_AVAILABLE
+#define UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_CHECKSUM_FUNC_LINUX_CAMERA_AVAILABLE
+uint16_t uniffi_obelisk_bridge_checksum_func_linux_camera_available(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_CHECKSUM_FUNC_SET_DISPLAY_REFRESH_RATE
 #define UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_CHECKSUM_FUNC_SET_DISPLAY_REFRESH_RATE
 uint16_t uniffi_obelisk_bridge_checksum_func_set_display_refresh_rate(void
@@ -2063,6 +2079,12 @@ uint16_t uniffi_obelisk_bridge_checksum_method_downloads_state(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_CHECKSUM_METHOD_STOREFRONTSESSIONS_ACCEPT_INVITE
 #define UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_CHECKSUM_METHOD_STOREFRONTSESSIONS_ACCEPT_INVITE
 uint16_t uniffi_obelisk_bridge_checksum_method_storefrontsessions_accept_invite(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_CHECKSUM_METHOD_STOREFRONTSESSIONS_ANSWER_CAMERA
+#define UNIFFI_FFIDEF_UNIFFI_OBELISK_BRIDGE_CHECKSUM_METHOD_STOREFRONTSESSIONS_ANSWER_CAMERA
+uint16_t uniffi_obelisk_bridge_checksum_method_storefrontsessions_answer_camera(void
     
 );
 #endif

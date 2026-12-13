@@ -223,7 +223,14 @@ struct AppMenuBarLabel: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Image("MenuBarIcon")
+        Group {
+            if CameraSharing.shared.visible.isEmpty {
+                Image("MenuBarIcon")
+            } else {
+                Image(systemName: CameraSharing.shared.visible.contains { $0.state == .capturing }
+                      ? "video.fill" : "video")
+            }
+        }
             .onAppear {
                 lifecycle.libraryCache = model.libraryCache
                 lifecycle.updates = model.updates
@@ -248,6 +255,14 @@ struct AppMenuBarMenu: View {
     let lifecycle: AppLifecycle
 
     var body: some View {
+        ForEach(CameraSharing.shared.visible) { entry in
+            Text(entry.launch.title)
+            Text(entry.launch.supported ? entry.state.message : L10n.string("ui.camera.unsupported"))
+            if entry.state == .capturing || entry.state == .waiting {
+                Button(L10n.string("ui.camera.stop")) { entry.stop() }
+            }
+            Divider()
+        }
         Button(L10n.string("app.menu.open")) { lifecycle.show() }
         Divider()
         Button(L10n.string("app.menu.quit")) { lifecycle.quit() }

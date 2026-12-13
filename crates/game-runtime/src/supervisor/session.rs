@@ -298,7 +298,11 @@ impl Presence {
     }
 }
 
+mod camera;
+
 struct State<P: Provider> {
+    camera: Option<CameraOffer>,
+    camera_answer: Option<tokio::sync::oneshot::Sender<Option<PathBuf>>>,
     record: Record<P>,
     spawned: bool,
     /// The spawned helper that becomes the game, until it is reaped.
@@ -564,6 +568,7 @@ pub(crate) fn serve<L: Launch>(
     let socket = socket_directory.path().join("control");
     let listener = UnixListener::bind(&socket).map_err(Error::from)?;
     let record = Record::<L::P> {
+        camera: None,
         version: journal::VERSION,
         id: opening.id,
         account_id: opening.account_id,
@@ -586,6 +591,8 @@ pub(crate) fn serve<L: Launch>(
     let questions = Arc::new(Questions::supervised());
     let session = Arc::new_cyclic(|session: &std::sync::Weak<Session<L::P>>| Session {
         state: Mutex::new(State {
+            camera: None,
+            camera_answer: None,
             record,
             spawned: false,
             game: None,
@@ -724,7 +731,7 @@ async fn run<L: Launch>(
     }
     session.check()?;
     let mut refreshed = false;
-    let target = loop {
+    let mut target = loop {
         let (target, architecture) = launch.target(session).await?;
         session.check()?;
         if architecture.is_some_and(Architecture::translated) {
@@ -742,6 +749,12 @@ async fn run<L: Launch>(
         break target;
     };
     session.check()?;
+    if let Some(config) = session.wine.get().and_then(Option::as_ref)
+        && let Some(key) = &config.settings.camera_key
+    {
+        session.offer_camera(config, key, &mut target).await?;
+        session.check()?;
+    }
     let mut prepared = launch
         .prepare_host(session, &target, cloud.as_ref())
         .await?;
@@ -956,7 +969,13 @@ fn respond<L: Launch>(mut stream: UnixStream, session: &Arc<Session<L::P>>) -> R
                 .changed
                 .wait_timeout_while(state, Duration::from_secs(15), waiting)
                 .unwrap();
-            let record = state.record.clone();
+            let mut record = state.record.clone();
+            if !state.revoked
+                && !session.cancel.is_cancelled()
+                && matches!(record.phase, Phase::Preparing | Phase::Running)
+            {
+                record.camera = state.camera.clone();
+            }
             drop(state);
             return storage::send(&mut stream, &record);
         }
@@ -1056,6 +1075,26 @@ fn respond<L: Launch>(mut stream: UnixStream, session: &Arc<Session<L::P>>) -> R
             // Cloud network work stops; the exit save stays local and pending.
             session.cloud.revoke();
             session.notify();
+        }
+        Command::Camera {
+            id,
+            account_id,
+            directory,
+        } => {
+            let mut state = session.state.lock().unwrap();
+            if !same(&state, &id, Some(&account_id))
+                || state.revoked
+                || state.spawned
+                || session.cancel.is_cancelled()
+            {
+                return Err(Error::InvalidSession);
+            }
+            state
+                .camera_answer
+                .take()
+                .ok_or(Error::InvalidSession)?
+                .send(directory)
+                .map_err(|_| Error::InvalidSession)?;
         }
         Command::ResumeAfterRosetta {
             id,

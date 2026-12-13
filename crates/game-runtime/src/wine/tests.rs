@@ -1719,6 +1719,7 @@ fn a_configuration_reaches_its_game_session_whole() {
             locale: Some("it_IT".into()),
             vr_mode: crate::vr::VrMode::Auto,
             vr_headless: false,
+            camera_key: None,
         },
     };
 

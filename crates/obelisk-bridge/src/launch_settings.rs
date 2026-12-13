@@ -97,6 +97,8 @@ pub struct LaunchChoices {
     pub frame_cap: Option<u32>,
     #[uniffi(default = None)]
     pub vr_mode: Option<LaunchVrMode>,
+    #[uniffi(default = None)]
+    pub camera_key: Option<String>,
 }
 
 /// How a Windows game connects to a VR headset via Obelisk's VR renderer.
@@ -175,6 +177,13 @@ pub struct LaunchEngineOffer {
 pub struct LaunchGraphicsOffer {
     pub graphics: LaunchGraphics,
     pub options: Vec<LaunchGraphicsOption>,
+}
+
+#[uniffi::export]
+pub fn linux_camera_available(locations: crate::ObeliskLocations) -> bool {
+    cfg!(all(target_os = "macos", target_arch = "aarch64"))
+        && game_runtime::voile::linux_runtime(std::path::Path::new(&locations.voile))
+            .is_some_and(|linux| game_runtime::voile::supports_linux_camera(&linux))
 }
 
 impl From<View> for LaunchSettings {
@@ -259,6 +268,7 @@ impl From<Choices> for LaunchChoices {
             game_mode: choices.game_mode,
             frame_cap: choices.frame_cap,
             vr_mode: choices.vr_mode.map(Into::into),
+            camera_key: choices.camera_key,
         }
     }
 }
@@ -282,6 +292,7 @@ impl From<LaunchChoices> for launch_settings::Choices {
             game_mode: choices.game_mode,
             frame_cap: choices.frame_cap,
             vr_mode: choices.vr_mode.map(Into::into),
+            camera_key: choices.camera_key,
         }
     }
 }

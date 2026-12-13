@@ -350,6 +350,13 @@ final class GameSessions<Store: GameStorefront> {
             reportPlayed?(last.game, played)
         }
         // Repeated states do not invalidate unchanged presentation.
+        if !AppIdentity.isTestHost {
+            let revoked = active.map { state.revoked.contains(Store.account($0.account)) } ?? false
+            CameraSharing.shared.receive(Store.storefront, active: state.active, revoked: revoked) { entry in
+                let id = entry.id
+                entry.prepare { [core] directory in try await core.answerCamera(sessionId: id, directory: directory) }
+            }
+        }
         if self.active != active { self.active = active }
         let activeGame = active.map {
             ActiveGame(game: $0.game, account: $0.account, running: $0.running,
@@ -426,6 +433,7 @@ final class GameSessions<Store: GameStorefront> {
     /// Ends the running game, as quitting Obelisk does: it gets a few seconds
     /// to quit, and its session still settles its Cloud saves.
     func stop() async {
+        CameraSharing.shared.entries[Store.storefront]?.stop()
         try? await core.stop()
         apply(core.state())
     }
@@ -444,6 +452,7 @@ final class GameSessions<Store: GameStorefront> {
     /// still running, the player may force it to quit for `quitting.window`.
     func quit(macApps: [String] = []) async {
         guard quitStage == .quit, let active else { return }
+        CameraSharing.shared.entries[Store.storefront]?.stop()
         let session = active.id
         quitRequest = QuitRequest(session: session, requestedAt: .now)
         escalation = Task { [weak self, quitting] in
@@ -465,6 +474,7 @@ final class GameSessions<Store: GameStorefront> {
     /// first: what the game did not save is lost.
     func forceQuit() async {
         guard quitStage == .forceQuit, let active else { return }
+        CameraSharing.shared.entries[Store.storefront]?.stop()
         try? await core.forceQuit(sessionId: active.id)
         apply(core.state())
     }

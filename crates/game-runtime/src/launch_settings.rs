@@ -117,6 +117,9 @@ pub struct Settings {
     /// Linux-engine game in VR for maximum VR performance.
     #[serde(default)]
     pub vr_headless: bool,
+    /// Local SHA-256 device preference, never a grant or a raw device ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub camera_key: Option<String>,
 }
 
 /// How a game no profile names runs without choices: in Rosetta's Wine,
@@ -393,6 +396,8 @@ pub struct Choices {
     /// Virtual reality runtime mode chosen by the player.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vr_mode: Option<VrMode>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub camera_key: Option<String>,
 }
 
 /// What translates a game's x86 code on one engine.
@@ -614,6 +619,13 @@ impl Choices {
             locale: None,
             vr_mode,
             vr_headless: false,
+            camera_key: self.camera_key.clone().filter(|key| {
+                engine == Engine::Linux
+                    && key.len() == 64
+                    && key
+                        .bytes()
+                        .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            }),
         };
         settings.metalfx_spatial = self.metalfx_spatial
             && (offered.metalfx || settings.takes(GraphicsOption::MetalFxSpatial));
@@ -656,6 +668,7 @@ impl Choices {
             game_mode: (applied.game_mode != default_game_mode(profile, applied.engine))
                 .then_some(applied.game_mode),
             frame_cap: self.frame_cap,
+            camera_key: applied.camera_key,
             vr_mode: applied.vr_mode.is_enabled().then_some(applied.vr_mode),
         }
     }

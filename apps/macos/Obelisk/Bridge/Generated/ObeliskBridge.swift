@@ -4548,6 +4548,8 @@ public protocol StorefrontSessionsProtocol: AnyObject, Sendable {
      */
     func acceptInvite(sessionId: String, friendSteamId: UInt64, invite: SteamGameInvite) async throws 
     
+    func answerCamera(sessionId: String, directory: String?) async throws 
+    
     /**
      * The player's answer to the newer Voile release session `session_id`'s
      * launch offers.
@@ -4699,6 +4701,22 @@ open func acceptInvite(sessionId: String, friendSteamId: UInt64, invite: SteamGa
             rustFutureFunc: {
                 uniffi_obelisk_bridge_fn_method_storefrontsessions_accept_invite(
                         self.uniffiCloneHandle(),FfiConverterString.lower(sessionId),FfiConverterUInt64.lower(friendSteamId),FfiConverterTypeSteamGameInvite_lower(invite)
+                )
+            },
+            pollFunc: ffi_obelisk_bridge_rust_future_poll_void,
+            completeFunc: ffi_obelisk_bridge_rust_future_complete_void,
+            freeFunc: ffi_obelisk_bridge_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeGameSessionError_lift
+        )
+}
+    
+open func answerCamera(sessionId: String, directory: String?)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_obelisk_bridge_fn_method_storefrontsessions_answer_camera(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(sessionId),FfiConverterOptionString.lower(directory)
                 )
             },
             pollFunc: ffi_obelisk_bridge_rust_future_poll_void,
@@ -6469,6 +6487,138 @@ public func FfiConverterTypeCachedXboxGame_lower(_ value: CachedXboxGame) -> Rus
 }
 
 
+public struct CameraLaunch: Equatable, Hashable {
+    public var title: String
+    public var key: String
+    public var engine: String
+    public var supported: Bool
+    public var supervisor: CameraProcess
+    public var game: CameraProcess?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(title: String, key: String, engine: String, supported: Bool, supervisor: CameraProcess, game: CameraProcess?) {
+        self.title = title
+        self.key = key
+        self.engine = engine
+        self.supported = supported
+        self.supervisor = supervisor
+        self.game = game
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CameraLaunch: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCameraLaunch: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CameraLaunch {
+        return
+            try CameraLaunch(
+                title: FfiConverterString.read(from: &buf), 
+                key: FfiConverterString.read(from: &buf), 
+                engine: FfiConverterString.read(from: &buf), 
+                supported: FfiConverterBool.read(from: &buf), 
+                supervisor: FfiConverterTypeCameraProcess.read(from: &buf), 
+                game: FfiConverterOptionTypeCameraProcess.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CameraLaunch, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.engine, into: &buf)
+        FfiConverterBool.write(value.supported, into: &buf)
+        FfiConverterTypeCameraProcess.write(value.supervisor, into: &buf)
+        FfiConverterOptionTypeCameraProcess.write(value.game, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCameraLaunch_lift(_ buf: RustBuffer) throws -> CameraLaunch {
+    return try FfiConverterTypeCameraLaunch.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCameraLaunch_lower(_ value: CameraLaunch) -> RustBuffer {
+    return FfiConverterTypeCameraLaunch.lower(value)
+}
+
+
+public struct CameraProcess: Equatable, Hashable {
+    public var pid: UInt32
+    public var uid: UInt32
+    public var seconds: UInt64
+    public var microseconds: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(pid: UInt32, uid: UInt32, seconds: UInt64, microseconds: UInt64) {
+        self.pid = pid
+        self.uid = uid
+        self.seconds = seconds
+        self.microseconds = microseconds
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CameraProcess: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCameraProcess: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CameraProcess {
+        return
+            try CameraProcess(
+                pid: FfiConverterUInt32.read(from: &buf), 
+                uid: FfiConverterUInt32.read(from: &buf), 
+                seconds: FfiConverterUInt64.read(from: &buf), 
+                microseconds: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CameraProcess, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.pid, into: &buf)
+        FfiConverterUInt32.write(value.uid, into: &buf)
+        FfiConverterUInt64.write(value.seconds, into: &buf)
+        FfiConverterUInt64.write(value.microseconds, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCameraProcess_lift(_ buf: RustBuffer) throws -> CameraProcess {
+    return try FfiConverterTypeCameraProcess.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCameraProcess_lower(_ value: CameraProcess) -> RustBuffer {
+    return FfiConverterTypeCameraProcess.lower(value)
+}
+
+
 /**
  * A game's Cloud indicator from persisted state. Swift adds the live states:
  * a sync in progress, a running game, and a game guard with no live session.
@@ -7648,6 +7798,7 @@ public func FfiConverterTypeGamePlayed_lower(_ value: GamePlayed) -> RustBuffer 
 
 
 public struct GameSessionState: Equatable, Hashable {
+    public var camera: CameraLaunch?
     public var id: String
     public var game: GameIdentity
     public var phase: GamePhase
@@ -7710,7 +7861,7 @@ public struct GameSessionState: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, game: GameIdentity, phase: GamePhase, 
+    public init(camera: CameraLaunch? = nil, id: String, game: GameIdentity, phase: GamePhase, 
         /**
          * The control connection was lost; the game may still run.
          */reconnecting: Bool, cloud: CloudStatus, 
@@ -7754,6 +7905,7 @@ public struct GameSessionState: Equatable, Hashable {
         /**
          * What the game did, once it ran and exited.
          */played: GamePlayed? = nil) {
+        self.camera = camera
         self.id = id
         self.game = game
         self.phase = phase
@@ -7788,6 +7940,7 @@ public struct FfiConverterTypeGameSessionState: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GameSessionState {
         return
             try GameSessionState(
+                camera: FfiConverterOptionTypeCameraLaunch.read(from: &buf), 
                 id: FfiConverterString.read(from: &buf), 
                 game: FfiConverterTypeGameIdentity.read(from: &buf), 
                 phase: FfiConverterTypeGamePhase.read(from: &buf), 
@@ -7808,6 +7961,7 @@ public struct FfiConverterTypeGameSessionState: FfiConverterRustBuffer {
     }
 
     public static func write(_ value: GameSessionState, into buf: inout [UInt8]) {
+        FfiConverterOptionTypeCameraLaunch.write(value.camera, into: &buf)
         FfiConverterString.write(value.id, into: &buf)
         FfiConverterTypeGameIdentity.write(value.game, into: &buf)
         FfiConverterTypeGamePhase.write(value.phase, into: &buf)
@@ -8783,6 +8937,7 @@ public struct LaunchChoices: Equatable, Hashable {
      */
     public var frameCap: UInt32?
     public var vrMode: LaunchVrMode?
+    public var cameraKey: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -8792,7 +8947,7 @@ public struct LaunchChoices: Equatable, Hashable {
          */arguments: String? = nil, engine: LaunchEngine? = nil, graphics: LaunchGraphics? = nil, rayTracing: Bool? = nil, compatibility: Bool = false, renderPercent: UInt32? = nil, metalfxSpatial: Bool = false, metalfxFramegen: Bool = false, voiceProcessing: Bool = false, lowLatency: Bool = false, emulateModes: Bool = false, scrollPercent: UInt16? = nil, performanceHud: Bool = false, gameMode: Bool? = nil, 
         /**
          * The most frames a second, 0 for the screen's refresh rate.
-         */frameCap: UInt32? = nil, vrMode: LaunchVrMode? = nil) {
+         */frameCap: UInt32? = nil, vrMode: LaunchVrMode? = nil, cameraKey: String? = nil) {
         self.arguments = arguments
         self.engine = engine
         self.graphics = graphics
@@ -8809,6 +8964,7 @@ public struct LaunchChoices: Equatable, Hashable {
         self.gameMode = gameMode
         self.frameCap = frameCap
         self.vrMode = vrMode
+        self.cameraKey = cameraKey
     }
 
     
@@ -8842,7 +8998,8 @@ public struct FfiConverterTypeLaunchChoices: FfiConverterRustBuffer {
                 performanceHud: FfiConverterBool.read(from: &buf), 
                 gameMode: FfiConverterOptionBool.read(from: &buf), 
                 frameCap: FfiConverterOptionUInt32.read(from: &buf), 
-                vrMode: FfiConverterOptionTypeLaunchVrMode.read(from: &buf)
+                vrMode: FfiConverterOptionTypeLaunchVrMode.read(from: &buf), 
+                cameraKey: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -8863,6 +9020,7 @@ public struct FfiConverterTypeLaunchChoices: FfiConverterRustBuffer {
         FfiConverterOptionBool.write(value.gameMode, into: &buf)
         FfiConverterOptionUInt32.write(value.frameCap, into: &buf)
         FfiConverterOptionTypeLaunchVrMode.write(value.vrMode, into: &buf)
+        FfiConverterOptionString.write(value.cameraKey, into: &buf)
     }
 }
 
@@ -17094,6 +17252,54 @@ fileprivate struct FfiConverterOptionTypeAddedReport: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeCameraLaunch: FfiConverterRustBuffer {
+    typealias SwiftType = CameraLaunch?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeCameraLaunch.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeCameraLaunch.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeCameraProcess: FfiConverterRustBuffer {
+    typealias SwiftType = CameraProcess?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeCameraProcess.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeCameraProcess.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeCloudQuestion: FfiConverterRustBuffer {
     typealias SwiftType = CloudQuestion?
 
@@ -19093,6 +19299,14 @@ public func gogLoginUrl() -> String  {
     )
 })
 }
+public func linuxCameraAvailable(locations: ObeliskLocations) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_obelisk_bridge_fn_func_linux_camera_available(
+        FfiConverterTypeObeliskLocations_lower(locations),uniffiCallStatus
+    )
+})
+}
 /**
  * Keeps the refresh rate of the Mac's main screen, in hertz, which the frame
  * caps of the games launched from now on divide; 0 while it is unknown.
@@ -19396,6 +19610,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_obelisk_bridge_checksum_func_gog_login_url() != 21271) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_obelisk_bridge_checksum_func_linux_camera_available() != 23103) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_obelisk_bridge_checksum_func_set_display_refresh_rate() != 4347) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -19517,6 +19734,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_obelisk_bridge_checksum_method_storefrontsessions_accept_invite() != 8710) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_obelisk_bridge_checksum_method_storefrontsessions_answer_camera() != 33486) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_obelisk_bridge_checksum_method_storefrontsessions_answer_voile_update() != 13257) {

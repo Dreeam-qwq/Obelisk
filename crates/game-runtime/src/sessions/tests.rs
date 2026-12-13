@@ -52,6 +52,7 @@ impl<P: Provider> Fake<P> {
         Arc::new(Self {
             state: Mutex::new(FakeState {
                 current: Observation {
+                    camera: None,
                     id: uuid::Uuid::new_v4().to_string(),
                     account,
                     store,
@@ -184,6 +185,9 @@ impl<P: Provider> Supervised<P> for Fake<P> {
         let mut state = self.state.lock().unwrap();
         state.choices.push((account.clone(), decision_id, choice));
         Ok(())
+    }
+    fn answer_camera(&self, _: &P::Account, _: Option<String>) -> Result<(), String> {
+        unreachable!()
     }
     fn resume_after_rosetta(&self, account: &P::Account, decision_id: u64) -> Result<(), String> {
         let mut state = self.state.lock().unwrap();
@@ -387,6 +391,59 @@ async fn a_lost_handoff_keeps_the_reservation_until_recovery_finds_the_game_gone
         Err(Failure::Failed("backend.steam.runtime.unavailable".into()))
     );
     assert!(!sessions.state().busy());
+}
+
+#[tokio::test]
+async fn camera_offer_never_survives_revocation_control_loss_or_recovery() {
+    let fixture = || {
+        let game = steam(42, Phase::Running);
+        game.change(|state| {
+            state.current.camera = Some(LiveCamera {
+                offer: supervisor::CameraOffer {
+                    title: "test".into(),
+                    key: "ab".repeat(32),
+                    engine: "fake".into(),
+                    supported: true,
+                },
+                supervisor: supervisor::Identity {
+                    pid: 42,
+                    uid: 42,
+                    birth_seconds: 42,
+                    birth_microseconds: 0,
+                    executable: "fixture".into(),
+                },
+                game: None,
+            })
+        });
+        game
+    };
+    let visible =
+        |sessions: &Sessions<Steam>| sessions.state().active.is_some_and(|a| a.camera.is_some());
+    for revoke in [false, true] {
+        let sessions = sessions();
+        settled(&sessions).await;
+        let game = fixture();
+        let done = follow(&sessions, 42, game.clone());
+        eventually(|| visible(&sessions)).await;
+        if revoke {
+            sessions.revoke(42);
+        } else {
+            game.change(|state| state.current.reconnecting = true);
+        }
+        eventually(|| !visible(&sessions)).await;
+        game.change(|state| state.current.reconnecting = false);
+        eventually(|| !sessions.state().active.unwrap().reconnecting).await;
+        assert!(!visible(&sessions));
+        game.finish(false);
+        done.await.unwrap().unwrap();
+    }
+    let game = fixture();
+    let recovered = game.clone();
+    let sessions = recovering(move || Ok(Some(recovered.clone())));
+    eventually(|| running(&sessions)).await;
+    assert!(!visible(&sessions));
+    game.finish(false);
+    eventually(|| !sessions.state().busy()).await;
 }
 
 #[tokio::test]

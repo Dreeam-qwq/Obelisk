@@ -561,8 +561,39 @@ pub struct SteamMicroTxn {
     pub app_id: u32,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct CameraProcess {
+    pub pid: u32,
+    pub uid: u32,
+    pub seconds: u64,
+    pub microseconds: u64,
+}
+
+impl From<supervisor::Identity> for CameraProcess {
+    fn from(value: supervisor::Identity) -> Self {
+        Self {
+            pid: value.pid,
+            uid: value.uid,
+            seconds: value.birth_seconds,
+            microseconds: value.birth_microseconds,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct CameraLaunch {
+    pub title: String,
+    pub key: String,
+    pub engine: String,
+    pub supported: bool,
+    pub supervisor: CameraProcess,
+    pub game: Option<CameraProcess>,
+}
+
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct GameSessionState {
+    #[uniffi(default = None)]
+    pub camera: Option<CameraLaunch>,
     pub id: String,
     pub game: GameIdentity,
     pub phase: GamePhase,
@@ -680,6 +711,14 @@ pub struct GameSessionsState {
 
 fn session_state<P: Bridged>(session: sessions::Session<P>) -> GameSessionState {
     GameSessionState {
+        camera: session.camera.map(|camera| CameraLaunch {
+            title: camera.offer.title,
+            key: camera.offer.key,
+            engine: camera.offer.engine.to_string_lossy().into_owned(),
+            supported: camera.offer.supported,
+            supervisor: camera.supervisor.into(),
+            game: camera.game.map(Into::into),
+        }),
         game: P::identity(&session.game, &session.account),
         host: session.store.as_ref().and_then(P::host),
         invite_request: session.store.as_ref().and_then(P::invite_request),
@@ -927,6 +966,19 @@ impl StorefrontSessions {
     /// Account revocation. The game keeps running.
     pub fn revoke(&self, account: GameAccount) {
         each!(&*self.sessions, sessions => revoke(sessions, account))
+    }
+
+    pub async fn answer_camera(
+        &self,
+        session_id: String,
+        directory: Option<String>,
+    ) -> Result<(), GameSessionError> {
+        let sessions = self.sessions.clone();
+        blocking(
+            self.sessions.failed(),
+            move || each!(&*sessions, sessions => sessions.answer_camera(&session_id, directory)),
+        )
+        .await
     }
 
     pub async fn resume_after_rosetta(

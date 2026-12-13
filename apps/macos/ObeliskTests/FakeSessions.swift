@@ -145,6 +145,7 @@ final class FakeSessions: StorefrontSessionsProtocol, @unchecked Sendable {
         publish { $0.rosetta = nil }
     }
 
+    func answerCamera(sessionId: String, directory: String?) async throws {}
     func resumeAfterRosetta(sessionId: String, account: GameAccount, decisionId: UInt64) async throws {
         let call = RosettaCall(session: sessionId, account: account, decisionID: decisionId)
         let failure: String? = lock.withLock {

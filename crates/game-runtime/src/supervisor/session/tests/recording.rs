@@ -1,5 +1,6 @@
 //! A recording storefront: the core's lifecycle with nothing else around it.
 use super::*;
+use crate::wine;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Recording;
@@ -164,6 +165,20 @@ impl<const BEGIN: bool> Launch for Recorder<BEGIN> {
         ))
     }
 
+    fn wine(&self) -> Option<wine::Config> {
+        self.script.camera.then(|| wine::Config {
+            runtime: self.directory.join("linux"),
+            prefix: self.directory.join("Prefixes/game-linux/prefix"),
+            log: self.directory.join("wine.log"),
+            settings: crate::launch_settings::Settings {
+                engine: wine::Engine::Linux,
+                graphics: wine::Graphics::Dxmt,
+                camera_key: Some("ab".repeat(32)),
+                ..Default::default()
+            },
+        })
+    }
+
     async fn authenticate(&mut self, _: &Arc<Session<Recording>>) -> Result<(), Failure> {
         record(&self.directory, "authenticate");
         Ok(())
@@ -182,6 +197,9 @@ impl<const BEGIN: bool> Launch for Recorder<BEGIN> {
         _: &Arc<Session<Recording>>,
     ) -> Result<(Target, Option<Architecture>), Failure> {
         record(&self.directory, "target");
+        if let Some(config) = self.wine() {
+            return Ok((camera_target(&config, &self.directory), None));
+        }
         Ok((
             target(&self.directory, &self.script),
             self.script.intel.then_some(Architecture::Intel),
@@ -195,6 +213,14 @@ impl<const BEGIN: bool> Launch for Recorder<BEGIN> {
         _: Option<&Cloud>,
     ) -> Result<Prepared<()>, Failure> {
         record(&self.directory, "host.prepare");
+        if self.script.camera {
+            let mounted = target.arguments.windows(2).any(|pair| {
+                pair[0] == "--bind"
+                    && pair[1].starts_with("/run/obelisk-camera=/private/tmp/obelisk-camera-")
+                    && pair[1].ends_with(":ro")
+            });
+            fs::write(self.directory.join("mounted"), mounted.to_string()).unwrap();
+        }
         Ok(Prepared {
             host: (),
             helper: self.directory.join("helper"),
@@ -216,6 +242,112 @@ impl<const BEGIN: bool> Launch for Recorder<BEGIN> {
 
     fn rosetta(helper: &Path) -> Result<bool, Error> {
         Ok(helper.exists())
+    }
+}
+
+fn camera_target(config: &wine::Config, directory: &Path) -> Target {
+    use sha2::{Digest, Sha256};
+    struct Plain;
+    impl wine::Storefront for Plain {
+        fn prerequisites(&self) -> Result<Vec<wine::Prerequisite>, crate::launch::Error> {
+            Ok(vec![])
+        }
+    }
+    for name in [
+        "engine/fexdarwin-run",
+        "wine/bin/wine",
+        "wine/lib/wine/x86_64-unix/avicap32.so",
+        "wine/lib/wine/x86_64-unix/qcap.so",
+        "wine/lib/wine/x86_64-windows/avicap32.dll",
+        "wine/lib/wine/x86_64-windows/qcap.dll",
+    ] {
+        let path = config.runtime.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, b"test").unwrap();
+    }
+    let hashes = vec![format!("{:x}", Sha256::digest(b"test")); 4];
+    fs::write(directory.join("runtime.json"), serde_json::json!({
+        "contract": crate::voile::contract(), "linux": {"camera": {"protocol": 1, "sha256": hashes}}
+    }).to_string()).unwrap();
+    let exe = directory.join("camera.exe");
+    fs::write(&exe, wine::tests::pe()).unwrap();
+    wine::target::<Plain>(
+        config,
+        &wine::Game {
+            install: directory,
+            title: "Game",
+        },
+        &wine::tests::target(&exe, &[]),
+        HashMap::new(),
+        None,
+    )
+    .unwrap()
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn cancelling_a_camera_question_discards_the_offer_before_spawn() {
+    let run = launch::<Recording>(Script {
+        camera: true,
+        ..script(QUICK)
+    });
+    run.until(|r| r.camera.is_some());
+    run.client.cancel();
+    let finished = run.until(Record::finished);
+    assert!(finished.camera.is_none());
+    assert!(!run.ran());
+    assert!(run.client.answer_camera(&ACCOUNT, None).is_err());
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn camera_mount_is_one_shot_live_only_and_bound_to_the_launch_and_account() {
+    use std::os::unix::fs::PermissionsExt;
+    for grant in [None, Some("/private/tmp"), Some("lease")] {
+        let dir = tempfile::Builder::new()
+            .prefix("obelisk-camera-")
+            .rand_bytes(8)
+            .tempdir_in("/private/tmp")
+            .unwrap();
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o700)).unwrap();
+        let run = launch::<Recording>(Script {
+            camera: true,
+            ..script(HELD)
+        });
+        let offer = run.until(|r| r.camera.is_some());
+        assert_eq!(offer.phase, Phase::Preparing);
+        assert!(offer.camera.unwrap().supported);
+        assert!(offer.game.is_none());
+        assert!(
+            journal::current::<Record<Recording>>(&run.sessions)
+                .unwrap()
+                .unwrap()
+                .camera
+                .is_none()
+        );
+        assert!(
+            run.client
+                .answer_camera(&Recording::other_account(), None)
+                .is_err()
+        );
+        let path = grant.map(|v| {
+            if v == "lease" {
+                dir.path().display().to_string()
+            } else {
+                v.to_string()
+            }
+        });
+        run.client.answer_camera(&ACCOUNT, path).unwrap();
+        let running = run.until(|r| r.phase == Phase::Running);
+        assert!(running.game.is_some());
+        assert_eq!(running.camera.is_some(), grant == Some("lease"));
+        assert_eq!(
+            fs::read_to_string(run.directory.join("mounted")).unwrap(),
+            (grant == Some("lease")).to_string()
+        );
+        assert!(run.client.answer_camera(&ACCOUNT, None).is_err());
+        run.release("release-game");
+        assert!(run.until(Record::finished).camera.is_none());
     }
 }
 

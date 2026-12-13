@@ -47,9 +47,17 @@ pub trait Storefront: Provider {
     fn game(store: &Self::Store) -> Self::Game;
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct LiveCamera {
+    pub offer: supervisor::CameraOffer,
+    pub supervisor: supervisor::Identity,
+    pub game: Option<supervisor::Identity>,
+}
+
 /// One observation of a supervisor, whatever carries it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Observation<P: Provider> {
+    pub camera: Option<LiveCamera>,
     pub id: String,
     pub account: P::Account,
     pub store: P::Store,
@@ -74,6 +82,11 @@ impl<P: Provider> From<Record<P>> for Observation<P> {
         Self {
             finished: record.finished(),
             failure: record.failure_reason(),
+            camera: record.camera.map(|offer| LiveCamera {
+                offer,
+                supervisor: record.supervisor,
+                game: record.game,
+            }),
             id: record.id,
             account: record.account_id,
             store: record.store,
@@ -107,6 +120,7 @@ pub trait Supervised<P: Provider>: Send + Sync {
     /// Opens the start gate of a supervisor that waits for its UI.
     fn begin(&self) -> Result<(), String>;
     fn choose(&self, account: &P::Account, decision_id: u64, choice: Choice) -> Result<(), String>;
+    fn answer_camera(&self, account: &P::Account, directory: Option<String>) -> Result<(), String>;
     fn resume_after_rosetta(&self, account: &P::Account, decision_id: u64) -> Result<(), String>;
     /// Account revocation: network work stops, the game keeps running.
     fn revoke(&self, account: &P::Account) -> Result<(), String>;
@@ -139,6 +153,10 @@ impl<P: Provider> Supervised<P> for supervisor::Client<P> {
     }
     fn choose(&self, account: &P::Account, decision_id: u64, choice: Choice) -> Result<(), String> {
         supervisor::Client::choose(self, account, decision_id, choice)
+            .map_err(|error| error.to_string())
+    }
+    fn answer_camera(&self, account: &P::Account, directory: Option<String>) -> Result<(), String> {
+        supervisor::Client::answer_camera(self, account, directory)
             .map_err(|error| error.to_string())
     }
     fn resume_after_rosetta(&self, account: &P::Account, decision_id: u64) -> Result<(), String> {
@@ -248,6 +266,7 @@ impl From<runtimes::Progress> for RuntimeInstall {
 /// One Game session as Obelisk presents it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Session<P: Storefront> {
+    pub camera: Option<LiveCamera>,
     pub id: String,
     pub game: P::Game,
     pub account: P::Account,
@@ -275,6 +294,7 @@ pub struct Session<P: Storefront> {
 impl<P: Storefront> Session<P> {
     fn admitted(game: P::Game, account: P::Account) -> Self {
         Self {
+            camera: None,
             id: uuid::Uuid::new_v4().to_string(),
             game,
             account,
@@ -292,6 +312,7 @@ impl<P: Storefront> Session<P> {
     }
     fn observed(observation: &Observation<P>) -> Self {
         Self {
+            camera: observation.camera.clone(),
             id: observation.id.clone(),
             game: P::game(&observation.store),
             account: observation.account.clone(),
@@ -594,6 +615,8 @@ impl<P: Storefront> Shared<P> {
                 });
             }
         }
+        // A recovered or disconnected controller never inherits a grant.
+        let mut camera_live = begin_gate && !revoked;
         let mut revision = None;
         loop {
             let mut revocation_failed = false;
@@ -613,9 +636,11 @@ impl<P: Storefront> Shared<P> {
             let observation = match client.snapshot(revision) {
                 Ok(observation) => observation,
                 Err(_) => {
+                    camera_live = false;
                     // Control loss is uncertainty, not evidence of game exit.
                     self.update(|inner| {
                         if let Some(active) = &mut inner.active {
+                            active.camera = None;
                             active.reconnecting = true;
                         }
                     });
@@ -639,6 +664,7 @@ impl<P: Storefront> Shared<P> {
             }
             self.update(|inner| {
                 if let Some(active) = &inner.active {
+                    camera_live &= active.account == session.account && active.game == session.game;
                     let started = matches!(
                         session.phase,
                         Phase::Running | Phase::Finalizing | Phase::Finished
@@ -646,6 +672,12 @@ impl<P: Storefront> Shared<P> {
                     session.started_at = active.started_at.or_else(|| {
                         (active.phase == Phase::Preparing && started).then(crate::unix_now)
                     });
+                }
+                camera_live &= !session.reconnecting
+                    && !inner.revoked.contains(&session.account)
+                    && !operation.cancelled();
+                if !camera_live {
+                    session.camera = None;
                 }
                 inner.active = Some(session.clone());
                 inner.last = Some(session);
@@ -816,11 +848,16 @@ impl<P: Storefront> Sessions<P> {
             if !inner.revoked.contains(&account) {
                 inner.revoked.push(account.clone());
             }
-            inner
+            if let Some(active) = inner
                 .active
-                .as_ref()
+                .as_mut()
                 .filter(|active| active.account == account)
-                .and(inner.client.clone())
+            {
+                active.camera = None;
+                inner.client.clone()
+            } else {
+                None
+            }
         });
         // A launch waiting for Rosetta waits no more for a signed-out account.
         self.shared.rosetta.wake();
@@ -958,6 +995,31 @@ impl<P: Storefront> Sessions<P> {
         }
         client
             .choose(&active.account, decision_id, choice)
+            .map_err(Failure::Failed)
+    }
+
+    pub fn answer_camera(&self, id: &str, directory: Option<String>) -> Result<(), Failure> {
+        let (account, client) = {
+            let inner = self.shared.inner.lock().unwrap();
+            let refused = || Failure::Failed(P::INVALID_SESSION.to_owned());
+            let active = inner
+                .active
+                .as_ref()
+                .filter(|a| {
+                    a.id == id
+                        && a.phase == Phase::Preparing
+                        && !a.reconnecting
+                        && !inner.revoked.contains(&a.account)
+                        && a.camera.as_ref().is_some_and(|c| c.offer.supported)
+                })
+                .ok_or_else(refused)?;
+            (
+                active.account.clone(),
+                inner.client.clone().ok_or_else(refused)?,
+            )
+        };
+        client
+            .answer_camera(&account, directory)
             .map_err(Failure::Failed)
     }
 

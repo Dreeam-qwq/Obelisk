@@ -208,6 +208,7 @@ pub fn launch_custom(
                 prefix: engine_prefix,
                 log: log_path.clone(),
                 settings: launch_settings::Settings {
+                    camera_key: None,
                     engine: config.engine,
                     graphics: config.graphics,
                     options: GraphicsOptions {

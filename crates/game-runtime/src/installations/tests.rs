@@ -409,6 +409,7 @@ impl Game {
     fn running() -> Arc<Self> {
         Arc::new(Self {
             state: Mutex::new(Observation {
+                camera: None,
                 id: "session".into(),
                 account: 42,
                 store: Store::new(620),
@@ -492,6 +493,9 @@ impl Supervised<Steam> for Game {
     ) -> Result<(), String> {
         self.choices.lock().unwrap().push((decision_id, choice));
         Ok(())
+    }
+    fn answer_camera(&self, _: &u64, _: Option<String>) -> Result<(), String> {
+        unreachable!()
     }
     fn resume_after_rosetta(&self, _: &u64, _: u64) -> Result<(), String> {
         Ok(())
