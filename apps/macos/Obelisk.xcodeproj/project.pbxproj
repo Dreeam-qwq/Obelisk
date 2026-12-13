@@ -1282,7 +1282,6 @@
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDevelopmentRegion = en;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Obelisk shares video from your selected camera with a game only when you allow it.";
-				INFOPLIST_KEY_NSCameraUseContinuityCameraDeviceType = YES;
 				INFOPLIST_KEY_NSHighResolutionCapable = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Obelisk FX discovers and streams VR games to your Meta Quest over your local network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Games launched by Obelisk can use your microphone for in-game voice chat.";
@@ -1377,7 +1376,6 @@
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDevelopmentRegion = en;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Obelisk shares video from your selected camera with a game only when you allow it.";
-				INFOPLIST_KEY_NSCameraUseContinuityCameraDeviceType = YES;
 				INFOPLIST_KEY_NSHighResolutionCapable = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Obelisk FX discovers and streams VR games to your Meta Quest over your local network.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Games launched by Obelisk can use your microphone for in-game voice chat.";

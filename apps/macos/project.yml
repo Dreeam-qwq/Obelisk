@@ -43,7 +43,6 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_NSHighResolutionCapable: YES
         SWIFT_OBJC_BRIDGING_HEADER: Obelisk/Camera/OBCameraSession.h
-        INFOPLIST_KEY_NSCameraUseContinuityCameraDeviceType: YES
         INFOPLIST_KEY_NSCameraUsageDescription: "Obelisk shares video from your selected camera with a game only when you allow it."
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Games launched by Obelisk can use your microphone for in-game voice chat."
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Obelisk FX discovers and streams VR games to your Meta Quest over your local network."
