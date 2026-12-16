@@ -43,13 +43,19 @@ fn linux_engine_prefix(base: &Path, engine: Engine) -> PathBuf {
 }
 
 /// Spawns `command`, returns its PID, and reaps the child on a background thread
-/// so exited custom games never linger as `<defunct>` zombies.
-fn spawn_reaped(mut command: Command) -> Result<u32, CustomError> {
+/// so exited custom games never linger as `<defunct>` zombies. Any companion
+/// `input_service` (`obelisk-input` for Rosetta Wine) stays alive for the game's
+/// lifetime and is stopped cleanly when the game exits.
+fn spawn_reaped(
+    mut command: Command,
+    input_service: Option<crate::input::Service>,
+) -> Result<u32, CustomError> {
     let mut child = command.spawn().map_err(|_| CustomError::StartFailed)?;
     let pid = child.id();
     let _ = std::thread::Builder::new()
         .name(format!("custom-reap-{pid}"))
         .spawn(move || {
+            let _input = input_service;
             let _ = child.wait();
         });
     Ok(pid)
@@ -290,7 +296,7 @@ pub fn launch_custom(
             command.stdout(log_file.try_clone()?);
             command.stderr(log_file);
 
-            return spawn_reaped(command);
+            return spawn_reaped(command, None);
         }
 
         // Native Linux ELF / script executable
@@ -374,7 +380,7 @@ pub fn launch_custom(
         command.stdout(log_file.try_clone()?);
         command.stderr(log_file);
 
-        return spawn_reaped(command);
+        return spawn_reaped(command, None);
     }
 
     // Determine runtime path: either from custom runner parent or Voile runtime
@@ -528,6 +534,16 @@ pub fn launch_custom(
         }
     }
 
+    // Start Voile's SDL3 gamepad input service (obelisk-input) so Rosetta custom
+    // games expose Mac controllers through Wine's Obelisk XInput bus, matching
+    // Steam/Epic/GOG Rosetta launches.
+    let input_binary = runtime.join("linux/engine/obelisk-input");
+    let input_service = crate::input::Service::start_for(&input_binary, &config.prefix, &log_path)
+        .map(|(service, socket)| {
+            command.env(crate::input::SOCKET, socket);
+            service
+        });
+
     // User-configured environment overrides
     for (key, val) in &config.environment {
         command.env(key, val);
@@ -537,7 +553,7 @@ pub fn launch_custom(
     command.stdout(log_file.try_clone()?);
     command.stderr(log_file);
 
-    spawn_reaped(command)
+    spawn_reaped(command, input_service)
 }
 
 /// Gracefully stops a running custom executable process.
@@ -748,7 +764,7 @@ mod tests {
         cmd.stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
-        let pid = spawn_reaped(cmd).unwrap();
+        let pid = spawn_reaped(cmd, None).unwrap();
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
         while is_custom_process_running(pid) && std::time::Instant::now() < deadline {
             std::thread::sleep(std::time::Duration::from_millis(20));
