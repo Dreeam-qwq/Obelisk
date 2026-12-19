@@ -50,3 +50,20 @@ in a temporary home. It checks system plugin loading, NV12 and I420 dimensions,
 sample sizes, six seeks, 2,832 samples, EOS and exit status. Without
 `VOILE_LINUX` it tests the installed FX runtime read-only. Stock Voile without
 FX is not an HLS control.
+
+## Audio renderer crash during HLS playback
+
+This is separate from the decoder issue above. The FX Wine build at
+`320857e` can reset a null audio client on `IMFStreamSink::Flush`. The
+[Voile dev/camera overlay](https://github.com/Dreeam-qwq/Voile/tree/dev/camera)
+needs `dev/camera/wine-mf-sar-flush.patch` (Wine 53b53452 and 37fd158b).
+Build the overlay with that patch before updating prefixes. The GStreamer
+build script alone does not replace Wine.
+
+On launch, Obelisk copies the selected Linux Voile runtime's `mf.dll` over
+the two known broken copies in existing prefixes, identified by SHA-256.
+It leaves Proton, missing DLLs and other builds alone. A runtime without
+the Wine fix cannot repair the crash. Run Voile's `tests/mf-sar-flush.c`
+in a fresh guest prefix with audio output to exercise flush before setting
+a media type, with a type and after shutdown. The video seek probe does
+not exercise this audio sink.
