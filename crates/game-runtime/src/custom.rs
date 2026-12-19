@@ -526,6 +526,13 @@ pub fn launch_custom(
             command.env("CX_ACTIVE_GRAPHICS_BACKEND", "d3dmetal");
             if !config.ray_tracing {
                 command.env("D3DM_SUPPORT_DXR", "0");
+            } else if config.environment.get("OBELISK_METAL_GUARD").map(String::as_str) != Some("0")
+                && let Some(helpers) = crate::supervisor::rosetta::helpers(&locations.helpers)
+            {
+                let guard = helpers.join(wine::METAL_GUARD);
+                if guard.is_file() {
+                    command.env("DYLD_INSERT_LIBRARIES", &guard);
+                }
             }
         }
         Graphics::Dxmt => {

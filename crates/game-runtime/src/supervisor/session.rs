@@ -330,6 +330,8 @@ pub(crate) struct Session<P: Provider> {
     admission: Mutex<()>,
     cancel: CancelToken,
     root: PathBuf,
+    /// Obelisk's helper programs and libraries.
+    helpers: PathBuf,
     questions: Arc<Questions>,
     presence: Presence,
     rosetta: crate::supervisor::rosetta::Gate,
@@ -649,6 +651,7 @@ pub(crate) fn serve<L: Launch>(
         admission: Mutex::new(()),
         cancel: CancelToken::new(),
         root: opening.root,
+        helpers: opening.helpers.clone(),
         questions: questions.clone(),
         presence: Presence::new(opening.status),
         rosetta: crate::supervisor::rosetta::Gate::new(
@@ -842,6 +845,18 @@ async fn run_game<L: Launch>(
             crate::metal_hud::environment()
                 .map(|(name, value)| (name.to_owned(), value.to_owned())),
         );
+    }
+    if let Some(guard) = wine.and_then(|wine| metal_guard(wine, &session.helpers)) {
+        let libraries = prepared
+            .environment
+            .entry("DYLD_INSERT_LIBRARIES".to_owned())
+            .or_default();
+        if !libraries.split(':').any(|library| library == guard) {
+            if !libraries.is_empty() {
+                libraries.push(':');
+            }
+            libraries.push_str(&guard);
+        }
     }
     let host = Arc::new(prepared.host);
     let log_header = wine.map(crate::wine::Config::log_header);
@@ -1265,3 +1280,17 @@ fn end<P: Provider>(session: &Arc<Session<P>>, id: &str, quit: Quit) -> Result<(
 
 #[cfg(test)]
 pub(crate) mod tests;
+
+/// Obelisk's Metal nil-resource guard, for Rosetta's Wine rendering with
+/// D3DMetal and ray tracing: it strips nil entries from sparse resource and
+/// heap arrays before AGXMetal sees them. OBELISK_METAL_GUARD=0 opts out.
+fn metal_guard(wine: &crate::wine::Config, helpers: &Path) -> Option<String> {
+    let settings = &wine.settings;
+    let wanted = settings.engine == crate::wine::Engine::Rosetta
+        && !settings.compatibility
+        && settings.graphics == crate::wine::Graphics::D3DMetal
+        && settings.options.ray_tracing
+        && settings.variables.get("OBELISK_METAL_GUARD").map(String::as_str) != Some("0");
+    let library = helpers.join(crate::wine::METAL_GUARD);
+    (wanted && library.is_file()).then(|| library.to_string_lossy().into_owned())
+}

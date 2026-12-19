@@ -70,3 +70,26 @@ if ! cmp -s "$ROSETTA_SOURCE/Info.plist" "$ROSETTA_APP/Contents/Info.plist"; the
     cp "$ROSETTA_SOURCE/Info.plist" "$ROSETTA_APP/Contents/Info.plist"
 fi
 /usr/bin/codesign --force --sign "$IDENTITY" "$TIMESTAMP" --options runtime "$ROSETTA_APP"
+
+# Universal Metal nil-resource guard injected on Rosetta D3DMetal + DXR
+# launches to strip nil entries from sparse resource/heap arrays before AGXMetal.
+METAL_GUARD_SOURCE="$PROJECT_ROOT/packaging/metal-guard/metal_guard.m"
+METAL_GUARD_BUILD="$PROJECT_ROOT/build/metal-guard"
+METAL_GUARD_DYLIB="$METAL_GUARD_BUILD/libobelisk_metal_guard.dylib"
+METAL_GUARD_DEST="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/libobelisk_metal_guard.dylib"
+mkdir -p "$METAL_GUARD_BUILD"
+METAL_GUARD_PREVIOUS="$(cat "$METAL_GUARD_BUILD/settings" 2>/dev/null || true)"
+if [[ ! -f "$METAL_GUARD_DYLIB" \
+    || "$METAL_GUARD_SOURCE" -nt "$METAL_GUARD_DYLIB" \
+    || "$0" -nt "$METAL_GUARD_DYLIB" \
+    || "$BUILD_SETTINGS" != "$METAL_GUARD_PREVIOUS" ]]; then
+    xcrun --sdk macosx clang -arch arm64 -arch x86_64 -dynamiclib \
+        -isysroot "$SDK_PATH" "-mmacosx-version-min=$MINIMUM_MACOS" \
+        -fno-objc-arc -O2 -Wall -Wextra -Werror \
+        -install_name "@rpath/libobelisk_metal_guard.dylib" \
+        "$METAL_GUARD_SOURCE" -o "$METAL_GUARD_DYLIB"
+    printf '%s\n' "$BUILD_SETTINGS" > "$METAL_GUARD_BUILD/settings"
+fi
+cp "$METAL_GUARD_DYLIB" "$METAL_GUARD_DEST"
+/usr/bin/codesign --force --sign "$IDENTITY" "$TIMESTAMP" \
+    --identifier com.zagrios.obelisk.metal-guard "$METAL_GUARD_DEST"

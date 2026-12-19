@@ -30,6 +30,8 @@ pub(crate) use macos::cleanup_volume_drive_links;
 
 pub(crate) use macos::process::EpicRelaunch;
 
+/// Obelisk's Metal nil-resource guard, beside its other helpers.
+pub(crate) const METAL_GUARD: &str = "libobelisk_metal_guard.dylib";
 /// The Windows account every engine uses for its saves.
 const USER: &str = "crossover";
 /// A command that ends a game is stopped after this long: the Wine server it
