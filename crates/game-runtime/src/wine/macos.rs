@@ -101,6 +101,9 @@ const ROSETTA: Facts = Facts {
             "USER",
             "CX_ACTIVE_GRAPHICS_BACKEND",
             "D3DM_SUPPORT_DXR",
+            "D3DM_ENABLE_METALFX",
+            "D3DM_DEVICE_ID",
+            "D3DM_DEVICE_DESCRIPTION",
             "WINE_D3D_CONFIG",
             "D3DM_MAX_FPS",
             "DXMT_METALFX_SPATIAL_SWAPCHAIN",
@@ -201,6 +204,7 @@ impl Adapter for MacWine {
         boot(config, &locations.home)?;
         super::registry::disable_crash_dialog(&config.prefix);
         cleanup_volume_drive_links(&config.prefix, install);
+        sync_dlss_metalfx(config);
         storefront.furnish_prefix(config)?;
         if bridge {
             mach9::prepare_steam(config, &locations.home)?;
@@ -503,10 +507,15 @@ fn graphics_folders(config: &Config) -> Vec<PathBuf> {
     if config.settings.compatibility {
         return Vec::new();
     }
-    match config.settings.graphics {
+    let mut folders = match config.settings.graphics {
         Graphics::D3DMetal => backends(config),
         Graphics::Dxmt => dll_folders(config, &[DXMT_DLLS]),
+    };
+    let shim = config.prefix.join(DLSS_SHIM);
+    if dlss_metalfx(config) && shim.is_dir() {
+        folders.insert(0, shim);
     }
+    folders
 }
 
 /// Those of the DLL `folders` the runtime carries.
@@ -648,10 +657,20 @@ fn environment(config: &Config) -> HashMap<String, String> {
     if config.settings.compatibility {
         // wined3d renders through OpenGL, as for Direct3D 9 games.
         environment.insert("WINE_D3D_CONFIG".into(), "renderer=gl".into());
-    } else if config.settings.graphics == Graphics::D3DMetal && !config.settings.options.ray_tracing
-    {
-        // Direct3D 12 offers DirectX Raytracing unless D3DMetal is told not to.
-        environment.insert("D3DM_SUPPORT_DXR".into(), "0".into());
+    } else if config.settings.graphics == Graphics::D3DMetal {
+        if !config.settings.options.ray_tracing {
+            // Direct3D 12 offers DirectX Raytracing unless D3DMetal is told not to.
+            environment.insert("D3DM_SUPPORT_DXR".into(), "0".into());
+        }
+        // D3DMetal answers DLSS through MetalFX for a game that sees an RTX card.
+        if config.settings.dlss_metalfx {
+            environment.insert("D3DM_ENABLE_METALFX".into(), "1".into());
+            environment.insert("D3DM_DEVICE_ID".into(), "0x2684".into());
+            environment.insert(
+                "D3DM_DEVICE_DESCRIPTION".into(),
+                "NVIDIA GeForce RTX 4090".into(),
+            );
+        }
     }
     // DXMT upscales its swapchain's picture through MetalFX.
     if config.settings.metalfx_spatial {
@@ -996,4 +1015,75 @@ fn volume_root(path: &Path) -> Option<PathBuf> {
         return None;
     }
     Some(Path::new("/Volumes").join(components.next()?.as_os_str()))
+}
+
+/// The prefix's folder of `nvngx` links to D3DMetal's `nvngx-on-metalfx`,
+/// while DLSS-to-MetalFX is on.
+const DLSS_SHIM: &str = "obelisk-dlss-dlls";
+/// Records that the prefix holds the DLSS-to-MetalFX shim, to undo it.
+const DLSS_MARKER: &str = "obelisk-dlss-metalfx";
+/// Where NVIDIA's NGX looks for `nvngx.dll`.
+const NGX_CORE: &str = r"[Software\\NVIDIA Corporation\\Global\\NGXCore]";
+
+fn dlss_metalfx(config: &Config) -> bool {
+    !config.settings.compatibility
+        && config.settings.graphics == Graphics::D3DMetal
+        && config.settings.dlss_metalfx
+}
+
+/// Stages the prefix's `nvngx.dll` / `nvngx.so` shim and NGXCore's `FullPath`
+/// for DLSS-to-MetalFX, or removes what an earlier launch staged.
+fn sync_dlss_metalfx(config: &Config) {
+    let marker = config.prefix.join(DLSS_MARKER);
+    let shim = config.prefix.join(DLSS_SHIM);
+    let system32 = config.prefix.join("drive_c/windows/system32");
+    let system_reg = config.prefix.join("system.reg");
+    if !dlss_metalfx(config) {
+        if marker.is_file() {
+            let _ = fs::remove_file(system32.join("nvngx.dll"));
+            let _ = fs::remove_dir_all(&shim);
+            let _ = super::registry::remove_value(&system_reg, NGX_CORE, "FullPath");
+            let _ = fs::remove_file(&marker);
+        }
+        return;
+    }
+    let d3dmetal = config.runtime.join(D3DMETAL_DLLS);
+    let (Ok(windows), Ok(unix)) = (
+        d3dmetal.join("x86_64-windows/nvngx-on-metalfx.dll").canonicalize(),
+        d3dmetal.join("x86_64-unix/nvngx-on-metalfx.so").canonicalize(),
+    ) else {
+        return;
+    };
+    for (link, target) in [
+        (shim.join("x86_64-windows/nvngx.dll"), &windows),
+        (shim.join("x86_64-unix/nvngx.so"), &unix),
+    ] {
+        if fs::read_link(&link).ok().as_ref() == Some(target) {
+            continue;
+        }
+        let Some(folder) = link.parent() else {
+            continue;
+        };
+        if fs::create_dir_all(folder).is_err() {
+            return;
+        }
+        let _ = fs::remove_file(&link);
+        let _ = std::os::unix::fs::symlink(target, &link);
+    }
+    if system32.is_dir() {
+        let _ = fs::copy(&windows, system32.join("nvngx.dll"));
+        let nvapi = system32.join("nvapi64.dll");
+        if !nvapi.exists() {
+            let _ = fs::copy(d3dmetal.join("x86_64-windows/nvapi64.dll"), nvapi);
+        }
+    }
+    if system_reg.is_file() {
+        let _ = super::registry::upsert_string_value(
+            &system_reg,
+            NGX_CORE,
+            "FullPath",
+            r"C:\windows\system32",
+        );
+    }
+    let _ = fs::write(&marker, "1");
 }

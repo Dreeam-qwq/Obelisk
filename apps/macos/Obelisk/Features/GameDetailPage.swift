@@ -105,7 +105,8 @@ struct GameDetailPage<Model: LibraryStorefront, HeroArtwork: View, Cover: View, 
             GameAchievementsView(model: achievements, gameName: name, retry: model.reloadAchievements)
         }
         .sheet(item: $launchSettings, onDismiss: { vrRefreshToken += 1 }) {
-            LaunchSettingsSheet(model: $0, gameName: name)
+            LaunchSettingsSheet(model: $0, gameName: name,
+                                installDirectory: installations.selectedReceipt?.directory)
         }
         .sheet(item: $versions) { GameVersionsSheet(model: $0, gameName: name) }
         .sheet(isPresented: $showingVRminNotes) {

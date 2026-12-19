@@ -236,6 +236,7 @@ fn every_kind_of_choices() -> [Choices; 5] {
             compatibility: false,
             render_percent: Some(100),
             metalfx_spatial: false,
+            dlss_metalfx: false,
             metalfx_framegen: false,
             voice_processing: false,
             low_latency: false,
@@ -685,9 +686,11 @@ fn each_engine_has_its_translator_and_each_backend_its_options() {
         for graphics in [Graphics::D3DMetal, Graphics::Dxmt] {
             let options = offer(engine).graphics(graphics).unwrap().options;
             let expected: &[GraphicsOption] = match (engine, graphics) {
-                (Engine::Rosetta, Graphics::D3DMetal) => {
-                    &[GraphicsOption::RayTracing, GraphicsOption::FrameCap]
-                }
+                (Engine::Rosetta, Graphics::D3DMetal) => &[
+                    GraphicsOption::RayTracing,
+                    GraphicsOption::DlssMetalFx,
+                    GraphicsOption::FrameCap,
+                ],
                 (Engine::Rosetta, Graphics::Dxmt) => &[
                     GraphicsOption::MetalFxSpatial,
                     GraphicsOption::LowLatency,
@@ -1339,6 +1342,7 @@ fn every_choice() -> Choices {
         game_mode: Some(false),
         frame_cap: Some(60),
         metalfx_spatial: true,
+        dlss_metalfx: true,
         metalfx_framegen: true,
         voice_processing: true,
         low_latency: true,

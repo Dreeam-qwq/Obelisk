@@ -78793,585 +78793,741 @@
         }
       }
     },
-    "ui.settings.libraries_add" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordner hinzufügen…"
+    "ui.settings.libraries_add": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner hinzufügen…"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Folder…"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Folder…"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir carpeta…"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir carpeta…"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter un dossier…"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un dossier…"
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi cartella…"
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi cartella…"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォルダを追加…"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを追加…"
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicionar pasta…"
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar pasta…"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加文件夹…"
-          }
-        }
-      }
-    },
-    "ui.settings.libraries_default_badge" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Standard"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Predeterminada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Par défaut"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Predefinita"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デフォルト"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Padrão"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "默认"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加文件夹…"
           }
         }
       }
     },
-    "ui.settings.libraries_set_default" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als Standard festlegen"
+    "ui.settings.libraries_default_badge": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set as Default"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Establecer como predeterminada"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predeterminada"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Définir par défaut"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par défaut"
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Imposta come predefinita"
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predefinita"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "デフォルトに設定"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルト"
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Definir como padrão"
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Padrão"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设为默认"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认"
           }
         }
       }
     },
-    "ui.settings.libraries_move_all_here" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle Spiele hierher verschieben…"
+    "ui.settings.libraries_set_default": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Standard festlegen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move All Games Here…"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set as Default"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover todos los juegos aquí…"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Establecer como predeterminada"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déplacer tous les jeux ici…"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Définir par défaut"
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sposta tutti i giochi qui…"
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imposta come predefinita"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべてのゲームをここへ移動…"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルトに設定"
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mover todos os jogos para cá…"
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Definir como padrão"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将所有游戏移至此处…"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设为默认"
           }
         }
       }
     },
-    "ui.settings.libraries_remove" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aus Liste entfernen"
+    "ui.settings.libraries_move_all_here": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Spiele hierher verschieben…"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove from List"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move All Games Here…"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar de la lista"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover todos los juegos aquí…"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retirer de la liste"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer tous les jeux ici…"
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rimuovi dall’elenco"
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sposta tutti i giochi qui…"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リストから削除"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのゲームをここへ移動…"
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remover da lista"
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover todos os jogos para cá…"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从列表中移除"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将所有游戏移至此处…"
           }
         }
       }
     },
-    "ui.settings.libraries_free_space" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ verfügbar"
+    "ui.settings.libraries_remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Liste entfernen"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ available"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from List"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ disponibles"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar de la lista"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ disponibles"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer de la liste"
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ disponibili"
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi dall’elenco"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 空き"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リストから削除"
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ disponíveis"
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover da lista"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可用 %@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从列表中移除"
           }
         }
       }
     },
-    "ui.install_destination.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ installieren"
+    "ui.settings.libraries_free_space": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verfügbar"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Install %@"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ available"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instalar %@"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ disponibles"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installer %@"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ disponibles"
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installa %@"
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ disponibili"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ をインストール"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 空き"
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instalar %@"
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ disponíveis"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "安装 %@"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可用 %@"
           }
         }
       }
     },
-    "ui.install_destination.subtitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wähle aus, auf welchem Laufwerk oder in welchem Bibliotheksordner dieses Spiel installiert werden soll."
+    "ui.install_destination.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ installieren"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose which drive or library folder to install this game into."
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install %@"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige en qué unidad o carpeta de biblioteca instalar este juego."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalar %@"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez sur quel lecteur ou dans quel dossier de bibliothèque installer ce jeu."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer %@"
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scegli su quale unità o cartella di libreria installare questo gioco."
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installa %@"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このゲームをインストールするドライブまたはライブラリフォルダを選択してください。"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ をインストール"
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolha em qual unidade ou pasta de biblioteca instalar este jogo."
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalar %@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择要将此游戏安装到哪个磁盘或库文件夹。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装 %@"
           }
         }
       }
     },
-    "ui.install_destination.new_library_note" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstellt einen Ordner „Obelisk Games“ auf diesem Laufwerk"
+    "ui.install_destination.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle aus, auf welchem Laufwerk oder in welchem Bibliotheksordner dieses Spiel installiert werden soll."
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Creates an Obelisk Games folder on this drive"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose which drive or library folder to install this game into."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea una carpeta «Obelisk Games» en esta unidad"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige en qué unidad o carpeta de biblioteca instalar este juego."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crée un dossier « Obelisk Games » sur ce lecteur"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez sur quel lecteur ou dans quel dossier de bibliothèque installer ce jeu."
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea una cartella “Obelisk Games” su questa unità"
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli su quale unità o cartella di libreria installare questo gioco."
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このドライブに「Obelisk Games」フォルダを作成します"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このゲームをインストールするドライブまたはライブラリフォルダを選択してください。"
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cria uma pasta “Obelisk Games” nesta unidade"
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolha em qual unidade ou pasta de biblioteca instalar este jogo."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将在此磁盘上创建“Obelisk Games”文件夹"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择要将此游戏安装到哪个磁盘或库文件夹。"
           }
         }
       }
     },
-    "ui.install_destination.add_folder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ordner hinzufügen…"
+    "ui.install_destination.new_library_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellt einen Ordner „Obelisk Games“ auf diesem Laufwerk"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Folder…"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates an Obelisk Games folder on this drive"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir carpeta…"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea una carpeta «Obelisk Games» en esta unidad"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter un dossier…"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crée un dossier « Obelisk Games » sur ce lecteur"
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi cartella…"
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea una cartella “Obelisk Games” su questa unità"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "フォルダを追加…"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このドライブに「Obelisk Games」フォルダを作成します"
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicionar pasta…"
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cria uma pasta “Obelisk Games” nesta unidade"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加文件夹…"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将在此磁盘上创建“Obelisk Games”文件夹"
           }
         }
       }
     },
-    "ui.install_destination.confirm" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installieren"
+    "ui.install_destination.add_folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner hinzufügen…"
           }
         },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Install"
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Folder…"
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instalar"
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir carpeta…"
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installer"
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un dossier…"
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installa"
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi cartella…"
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "インストール"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダを追加…"
           }
         },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instalar"
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar pasta…"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "安装"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加文件夹…"
+          }
+        }
+      }
+    },
+    "ui.install_destination.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストール"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装"
+          }
+        }
+      }
+    },
+    "ui.launch_settings.dlss_metalfx": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DLSS to MetalFX"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DLSS zu MetalFX"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DLSS a MetalFX"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DLSS vers MetalFX"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DLSS su MetalFX"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DLSS から MetalFX"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DLSS para MetalFX"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DLSS 转 MetalFX"
+          }
+        }
+      }
+    },
+    "ui.launch_settings.dlss_metalfx_detail": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translates NVIDIA DLSS requests into MetalFX with RTX adapter spoofing on D3DMetal."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersetzt NVIDIA-DLSS-Anfragen auf D3DMetal mit RTX-Adapter-Spoofing in MetalFX."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduce las solicitudes de NVIDIA DLSS a MetalFX con emulación de adaptador RTX en D3DMetal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduit les requêtes NVIDIA DLSS vers MetalFX avec émulation d'adaptateur RTX sur D3DMetal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduce le richieste NVIDIA DLSS in MetalFX con spoofing di scheda RTX su D3DMetal."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D3DMetal 上で RTX アダプター偽装を使用して NVIDIA DLSS を MetalFX に変換します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduz solicitações NVIDIA DLSS para MetalFX com emulação de adaptador RTX no D3DMetal."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 D3DMetal 上通过 RTX 显卡伪装将 NVIDIA DLSS 转换为 MetalFX。"
+          }
+        }
+      }
+    },
+    "ui.launch_settings.dlss_streamline_warning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This game ships NVIDIA Streamline (sl.interposer.dll), which verifies NVIDIA signatures and usually rejects DLSS shims. Use in-game FSR or XeSS if DLSS doesn't appear or crashes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Spiel enthält NVIDIA Streamline (sl.interposer.dll), das NVIDIA-Signaturen prüft und DLSS-Shims meist ablehnt. Nutze FSR oder XeSS im Spiel, falls DLSS nicht erscheint oder abstürzt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este juego incluye NVIDIA Streamline (sl.interposer.dll), que verifica firmas de NVIDIA y suele rechazar los shims de DLSS. Usa FSR o XeSS en el juego si DLSS no aparece o falla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce jeu inclut NVIDIA Streamline (sl.interposer.dll), qui vérifie les signatures NVIDIA et rejette généralement les shims DLSS. Utilisez FSR ou XeSS dans le jeu si DLSS n'apparaît pas ou plante."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo gioco include NVIDIA Streamline (sl.interposer.dll), che verifica le firme NVIDIA e di solito rifiuta gli shim DLSS. Usa FSR o XeSS nel gioco se DLSS non appare o si arresta."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このゲームには NVIDIA Streamline (sl.interposer.dll) が含まれており、署名検証により DLSS シムが拒否される場合があります。DLSS が表示されない、またはクラッシュする場合はゲーム内の FSR や XeSS を使用してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este jogo inclui NVIDIA Streamline (sl.interposer.dll), que verifica assinaturas NVIDIA e geralmente rejeita shims DLSS. Use FSR ou XeSS no jogo se o DLSS não aparecer ou travar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此游戏包含 NVIDIA Streamline (sl.interposer.dll)，它会校验 NVIDIA 签名并通常会拒绝 DLSS 转换层。如果 DLSS 未显示或崩溃，请在游戏内改用 FSR 或 XeSS。"
           }
         }
       }

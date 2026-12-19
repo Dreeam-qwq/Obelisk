@@ -167,10 +167,13 @@ final class LaunchSettingsModel: Identifiable {
 struct LaunchSettingsSheet: View {
     @Bindable var model: LaunchSettingsModel
     let gameName: String
+    /// The installation, checked for NVIDIA Streamline, which rejects DLSS-to-MetalFX.
+    var installDirectory: String?
     var offersProtonExperimental: Bool = LaunchSettingsSheet.liveOffersProtonExperimental
     var offersProtonGe: Bool = LaunchSettingsSheet.liveOffersProtonGe
     @State private var offersCamera = false
     @State private var catalog: CameraCatalog?
+    @State private var hasStreamline = false
     @FocusState private var editsArguments: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -199,6 +202,13 @@ struct LaunchSettingsSheet: View {
         .frame(width: 560, height: 680)
         .tint(ObeliskStyle.accent)
         .task { await model.appear() }
+        .task(id: installDirectory) {
+            guard let directory = installDirectory else { return }
+            let detected = await Task.detached(priority: .utility) {
+                hasNvidiaStreamline(installPath: directory)
+            }.value
+            if !Task.isCancelled { hasStreamline = detected }
+        }
         .onChange(of: editsArguments) { _, editing in
             if !editing { model.keepArguments() }
         }
@@ -243,6 +253,10 @@ struct LaunchSettingsSheet: View {
                             if model.graphicsOffer?.options.contains(.rayTracing) == true {
                                 ObeliskCardDivider()
                                 rayTracingRow(settings)
+                            }
+                            if model.graphicsOffer?.options.contains(.dlssMetalFx) == true {
+                                ObeliskCardDivider()
+                                dlssMetalFxRow(settings)
                             }
                             if model.graphicsOffer?.options.contains(.metalFxSpatial) == true {
                                 ObeliskCardDivider()
@@ -493,6 +507,30 @@ struct LaunchSettingsSheet: View {
                   detail: L10n.string("ui.launch_settings.ray_tracing_detail"),
                   symbol: "sparkles", colors: TileColors.gold,
                   identifier: "launch-settings-ray-tracing", isOn: settings.rayTracing) { $0.rayTracing = $1 }
+    }
+
+    private func dlssMetalFxRow(_ settings: LaunchSettings) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            toggleRow(title: L10n.string("ui.launch_settings.dlss_metalfx"),
+                      detail: L10n.string("ui.launch_settings.dlss_metalfx_detail"),
+                      symbol: "wand.and.stars", colors: TileColors.green,
+                      identifier: "launch-settings-dlss-metalfx",
+                      isOn: settings.dlssMetalfx) { $0.dlssMetalfx = $1 }
+            if hasStreamline {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.orange)
+                        .padding(.top, 1)
+                    Text(L10n.string("ui.launch_settings.dlss_streamline_warning"))
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 10)
+            }
+        }
     }
 
     private func metalfxSpatialRow(_ settings: LaunchSettings) -> some View {

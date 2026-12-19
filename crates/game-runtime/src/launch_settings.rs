@@ -84,6 +84,10 @@ pub struct Settings {
     /// true only where its engine or backend offers it.
     #[serde(default)]
     pub metalfx_spatial: bool,
+    /// Translates NVIDIA DLSS requests to MetalFX on Rosetta D3DMetal with
+    /// RTX adapter spoofing and Apple's `nvngx-on-metalfx` shim.
+    #[serde(default)]
+    pub dlss_metalfx: bool,
     /// MetalFX Frame Generation inserts interpolated frames on macOS 26+;
     /// true only on an engine that offers it.
     #[serde(default)]
@@ -492,6 +496,9 @@ pub struct Choices {
     /// MetalFX Spatial upscales the game's picture on its way to the screen.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub metalfx_spatial: bool,
+    /// Translates NVIDIA DLSS calls to MetalFX on Rosetta D3DMetal.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub dlss_metalfx: bool,
     /// MetalFX Frame Generation inserts interpolated frames on macOS 26+.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub metalfx_framegen: bool,
@@ -538,6 +545,8 @@ pub enum Translator {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GraphicsOption {
     RayTracing,
+    /// Translates NVIDIA DLSS to MetalFX via D3DMetal's `nvngx-on-metalfx` shim.
+    DlssMetalFx,
     /// MetalFX Spatial upscales the picture its swapchain presents.
     MetalFxSpatial,
     /// Its swapchain queues at most one frame ahead of the screen.
@@ -587,7 +596,11 @@ pub const ENGINES: [EngineOffer; 5] = [
         graphics: &[
             GraphicsOffer {
                 graphics: Graphics::D3DMetal,
-                options: &[GraphicsOption::RayTracing, GraphicsOption::FrameCap],
+                options: &[
+                    GraphicsOption::RayTracing,
+                    GraphicsOption::DlssMetalFx,
+                    GraphicsOption::FrameCap,
+                ],
             },
             GraphicsOffer {
                 graphics: Graphics::Dxmt,
@@ -733,6 +746,7 @@ impl Choices {
             },
             compatibility: self.compatibility && offered.compatibility,
             metalfx_spatial: false,
+            dlss_metalfx: false,
             metalfx_framegen: offered.metalfx && self.metalfx_framegen,
             voice_processing: offered.voice_processing && self.voice_processing,
             low_latency: false,
@@ -777,6 +791,7 @@ impl Choices {
         };
         settings.metalfx_spatial = self.metalfx_spatial
             && (offered.metalfx || settings.takes(GraphicsOption::MetalFxSpatial));
+        settings.dlss_metalfx = self.dlss_metalfx && settings.takes(GraphicsOption::DlssMetalFx);
         settings.low_latency = self.low_latency && settings.takes(GraphicsOption::LowLatency);
         settings
     }
@@ -806,6 +821,7 @@ impl Choices {
             render_percent: (applied.render_percent != FULL_RENDER_PERCENT)
                 .then_some(applied.render_percent),
             metalfx_spatial: applied.metalfx_spatial,
+            dlss_metalfx: applied.dlss_metalfx,
             metalfx_framegen: applied.metalfx_framegen,
             voice_processing: applied.voice_processing,
             low_latency: applied.low_latency,
@@ -967,6 +983,42 @@ impl View {
             minimum_voile: profile.minimum_voile,
         }
     }
+}
+
+/// Whether the installation at `install` ships NVIDIA Streamline
+/// (`sl.interposer.dll`), which verifies NVIDIA's signature on `nvngx.dll`
+/// and so rejects the DLSS-to-MetalFX shim.
+pub fn has_nvidia_streamline(install: &Path) -> bool {
+    const MAX_DEPTH: usize = 4;
+    const MAX_DIRS: usize = 256;
+    let mut stack = vec![(install.to_path_buf(), 0usize)];
+    let mut visited = 0usize;
+    while let Some((dir, depth)) = stack.pop() {
+        if visited >= MAX_DIRS {
+            break;
+        }
+        visited += 1;
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_file()
+                && entry
+                    .file_name()
+                    .to_str()
+                    .is_some_and(|name| name.eq_ignore_ascii_case("sl.interposer.dll"))
+            {
+                return true;
+            }
+            if depth < MAX_DEPTH && kind.is_dir() {
+                stack.push((entry.path(), depth + 1));
+            }
+        }
+    }
+    false
 }
 
 #[cfg(test)]

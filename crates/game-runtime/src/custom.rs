@@ -238,6 +238,7 @@ pub fn launch_custom(
                     performance_hud: config.performance_hud,
                     render_percent: config.render_percent.clamp(1, 100),
                     metalfx_spatial: config.metalfx_spatial,
+                    dlss_metalfx: false,
                     metalfx_framegen: config.metalfx_framegen,
                     voice_processing: false,
                     low_latency: false,

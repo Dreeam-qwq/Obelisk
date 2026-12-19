@@ -44,6 +44,16 @@ pub(crate) fn upsert_string_value(
     Ok(())
 }
 
+/// Removes `"name"=...` inside `section` of a Wine `.reg` file if present.
+pub(crate) fn remove_value(reg_file: &Path, section: &str, name: &str) -> io::Result<()> {
+    let text = fs::read_to_string(reg_file)?;
+    let updated = remove_value_in_text(&text, section, name);
+    if updated != text {
+        obelisk_core::write_atomic(reg_file, updated.as_bytes())?;
+    }
+    Ok(())
+}
+
 fn upsert_value_in_text(
     text: &str,
     section_header: &str,
@@ -96,6 +106,31 @@ fn upsert_value_in_text(
     out
 }
 
+fn remove_value_in_text(text: &str, section_header: &str, key_name: &str) -> String {
+    let section_prefix = section_header.trim_end_matches(']').to_ascii_lowercase();
+    let key_prefix = format!("\"{}\"=", key_name.to_ascii_lowercase());
+    let mut in_section = false;
+    let mut changed = false;
+    let mut kept: Vec<&str> = Vec::new();
+    for line in text.lines() {
+        if line.starts_with('[') {
+            let lower = line.to_ascii_lowercase();
+            in_section = lower.starts_with(&section_prefix)
+                && lower.as_bytes().get(section_prefix.len()) == Some(&b']');
+        } else if in_section && line.to_ascii_lowercase().starts_with(&key_prefix) {
+            changed = true;
+            continue;
+        }
+        kept.push(line);
+    }
+    if !changed {
+        return text.to_owned();
+    }
+    let mut out = kept.join("\n");
+    out.push('\n');
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,5 +172,14 @@ mod tests {
         let text = fs::read_to_string(&reg).unwrap();
         assert!(text.contains(r#""FullPath"="C:\\windows\\system32""#));
         assert!(!text.contains("old"));
+
+        remove_value(
+            &reg,
+            r"[Software\\NVIDIA Corporation\\Global\\NGXCore]",
+            "FullPath",
+        )
+        .unwrap();
+        let removed = fs::read_to_string(&reg).unwrap();
+        assert!(!removed.contains("FullPath"));
     }
 }

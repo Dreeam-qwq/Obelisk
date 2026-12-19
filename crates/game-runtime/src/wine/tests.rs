@@ -1948,6 +1948,7 @@ fn a_configuration_reaches_its_game_session_whole() {
             performance_hud: true,
             render_percent: 50,
             metalfx_spatial: true,
+            dlss_metalfx: false,
             metalfx_framegen: true,
             voice_processing: true,
             game_mode: false,

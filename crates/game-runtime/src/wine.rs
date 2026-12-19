@@ -286,6 +286,9 @@ impl Config {
         if self.settings.metalfx_spatial {
             header.push_str(" metalfx_spatial=on");
         }
+        if self.settings.dlss_metalfx {
+            header.push_str(" dlss_metalfx=on");
+        }
         if self.settings.metalfx_framegen {
             header.push_str(" metalfx_framegen=on");
         }

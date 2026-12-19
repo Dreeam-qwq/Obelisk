@@ -26,6 +26,9 @@ pub struct LaunchSettings {
     /// MetalFX Spatial upscales the game's picture on its way to the screen.
     #[uniffi(default = false)]
     pub metalfx_spatial: bool,
+    /// Translates NVIDIA DLSS requests to MetalFX on Rosetta D3DMetal.
+    #[uniffi(default = false)]
+    pub dlss_metalfx: bool,
     /// MetalFX Frame Generation inserts interpolated frames on macOS 26+.
     #[uniffi(default = false)]
     pub metalfx_framegen: bool,
@@ -78,6 +81,8 @@ pub struct LaunchChoices {
     pub render_percent: Option<u32>,
     #[uniffi(default = false)]
     pub metalfx_spatial: bool,
+    #[uniffi(default = false)]
+    pub dlss_metalfx: bool,
     #[uniffi(default = false)]
     pub metalfx_framegen: bool,
     #[uniffi(default = false)]
@@ -144,6 +149,7 @@ pub enum LaunchTranslator {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum LaunchGraphicsOption {
     RayTracing,
+    DlssMetalFx,
     MetalFxSpatial,
     LowLatency,
     FrameCap,
@@ -197,6 +203,7 @@ impl From<View> for LaunchSettings {
             compatibility: view.settings.compatibility,
             render_percent: view.settings.render_percent,
             metalfx_spatial: view.settings.metalfx_spatial,
+            dlss_metalfx: view.settings.dlss_metalfx,
             metalfx_framegen: view.settings.metalfx_framegen,
             voice_processing: view.settings.voice_processing,
             low_latency: view.settings.low_latency,
@@ -244,6 +251,7 @@ fn graphics_offer(offer: &GraphicsOffer) -> LaunchGraphicsOffer {
             .iter()
             .map(|option| match option {
                 GraphicsOption::RayTracing => LaunchGraphicsOption::RayTracing,
+                GraphicsOption::DlssMetalFx => LaunchGraphicsOption::DlssMetalFx,
                 GraphicsOption::MetalFxSpatial => LaunchGraphicsOption::MetalFxSpatial,
                 GraphicsOption::LowLatency => LaunchGraphicsOption::LowLatency,
                 GraphicsOption::FrameCap => LaunchGraphicsOption::FrameCap,
@@ -262,6 +270,7 @@ impl From<Choices> for LaunchChoices {
             compatibility: choices.compatibility,
             render_percent: choices.render_percent,
             metalfx_spatial: choices.metalfx_spatial,
+            dlss_metalfx: choices.dlss_metalfx,
             metalfx_framegen: choices.metalfx_framegen,
             voice_processing: choices.voice_processing,
             low_latency: choices.low_latency,
@@ -286,6 +295,7 @@ impl From<LaunchChoices> for launch_settings::Choices {
             compatibility: choices.compatibility,
             render_percent: choices.render_percent,
             metalfx_spatial: choices.metalfx_spatial,
+            dlss_metalfx: choices.dlss_metalfx,
             metalfx_framegen: choices.metalfx_framegen,
             voice_processing: choices.voice_processing,
             low_latency: choices.low_latency,
@@ -329,6 +339,13 @@ impl From<LaunchVrMode> for VrMode {
 #[uniffi::export]
 pub fn set_display_refresh_rate(hertz: u32) {
     launch_settings::set_display_rate(hertz);
+}
+
+/// Whether the game installed at `install_path` ships NVIDIA Streamline,
+/// which rejects the DLSS-to-MetalFX shim.
+#[uniffi::export]
+pub fn has_nvidia_streamline(install_path: String) -> bool {
+    launch_settings::has_nvidia_streamline(std::path::Path::new(&install_path))
 }
 
 impl From<Engine> for LaunchEngine {
@@ -437,6 +454,7 @@ mod tests {
             settings.engines[0].graphics[0].options,
             [
                 LaunchGraphicsOption::RayTracing,
+                LaunchGraphicsOption::DlssMetalFx,
                 LaunchGraphicsOption::FrameCap
             ]
         );
