@@ -22,6 +22,7 @@ use std::{
 pub(crate) mod linux_engine;
 mod macos;
 mod prerequisites;
+pub(crate) mod registry;
 
 pub(crate) use macos::process::EpicRelaunch;
 

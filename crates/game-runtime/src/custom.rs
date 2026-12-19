@@ -433,6 +433,8 @@ pub fn launch_custom(
         }
     }
 
+    wine::registry::disable_crash_dialog(&config.prefix);
+
     // Set up log file in <library>/Logs/Custom/<game_stem>.log
     let logs_dir = locations.library.join("Logs/Custom");
     fs::create_dir_all(&logs_dir)?;

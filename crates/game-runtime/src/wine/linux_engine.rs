@@ -413,6 +413,7 @@ impl Adapter for LinuxEngine {
         if created {
             boot(config, "--init")?;
         }
+        super::registry::disable_crash_dialog(&config.prefix);
         // wineboot registers Wine Mono's .NET support package when it creates
         // a prefix. A prefix created before the Linux engine bound Mono lacks
         // it: updating the prefix once registers it.

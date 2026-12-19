@@ -197,6 +197,7 @@ impl Adapter for MacWine {
         }
         process::support(config)?;
         boot(config, &locations.home)?;
+        super::registry::disable_crash_dialog(&config.prefix);
         storefront.furnish_prefix(config)?;
         if bridge {
             mach9::prepare_steam(config, &locations.home)?;
