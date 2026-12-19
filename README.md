@@ -28,6 +28,9 @@
 
 > **Fork notice:** **Obelisk FX** is an independent community fork of [Zagrios/Obelisk](https://github.com/Zagrios/Obelisk) (all credit for Obelisk and Voile goes to Zagrios and the project's contributors). Please report any bugs, crashes, or questions about Obelisk FX on **[SpecialOperations/Obelisk/issues](https://github.com/SpecialOperations/Obelisk/issues)** rather than to the upstream maintainer or upstream Discord.
 
+> **FX upstream review (2026-12-19):** Reviewed `SpecialOperations/Obelisk:main` through [`f773359`](https://github.com/SpecialOperations/Obelisk/commit/f773359ac8ff91b62eaf878c4fe88a7df9163ee5). Only selected non-VR changes were ported to `dev/fx`.
+> For the next review, run `git fetch fx && git log --oneline f773359..fx/main`.
+
 <p align="center">
   <a href="https://github.com/SpecialOperations/Obelisk"><img src="assets/readme/macbook.png" alt="Obelisk FX's Home on a MacBook Pro: Rocket League, the recently played games and the games installed on this Mac" width="800"></a>
 </p>
