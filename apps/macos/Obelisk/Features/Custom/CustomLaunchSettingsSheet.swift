@@ -17,6 +17,9 @@ struct CustomLaunchSettingsSheet: View {
     @State private var renderPercent: UInt32
     @State private var metalfxSpatial: Bool
     @State private var metalfxFramegen: Bool
+    @State private var hasNativeVcpp = false
+    @State private var isInstallingVcpp = false
+    @State private var vcppError: String?
 
     @Environment(\.dismiss) private var dismiss
 
@@ -76,6 +79,56 @@ struct CustomLaunchSettingsSheet: View {
         }
         .frame(width: 560, height: 640)
         .tint(ObeliskStyle.accent)
+        .task(id: vcppProbeKey) {
+            await refreshVcppStatus()
+        }
+    }
+
+    private var effectivePrefixPath: String {
+        model.resolvedPrefixPath(for: game, override: winePrefixPath)
+    }
+
+    private var vcppProbeKey: String {
+        "\(effectivePrefixPath)|\(engine)"
+    }
+
+    private func refreshVcppStatus() async {
+        guard !game.isApp else { return }
+        let prefix = effectivePrefixPath
+        let selectedEngine = engine
+        let installed = await Task.detached(priority: .utility) {
+            isCustomVcppInstalled(prefix: prefix, engine: selectedEngine)
+        }.value
+        if !Task.isCancelled {
+            hasNativeVcpp = installed
+        }
+    }
+
+    private func installVcppRuntime() {
+        guard !isInstallingVcpp else { return }
+        isInstallingVcpp = true
+        vcppError = nil
+        let prefix = effectivePrefixPath
+        let selectedEngine = engine
+        let trimmedRunner = runnerPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        let runner: String? = trimmedRunner.isEmpty ? nil : trimmedRunner
+        let locations = ObeliskLocations.live
+        Task {
+            do {
+                try await installCustomVcpp(
+                    prefix: prefix,
+                    engine: selectedEngine,
+                    runner: runner,
+                    locations: locations
+                )
+                hasNativeVcpp = await Task.detached(priority: .utility) {
+                    isCustomVcppInstalled(prefix: prefix, engine: selectedEngine)
+                }.value
+            } catch {
+                vcppError = error.localizedDescription
+            }
+            isInstallingVcpp = false
+        }
     }
 
     private var argumentsCard: some View {
@@ -273,6 +326,41 @@ struct CustomLaunchSettingsSheet: View {
                 }
             }
             .padding(14)
+
+            ObeliskCardDivider()
+
+            VStack(alignment: .leading, spacing: 8) {
+                ObeliskRow(title: L10n.string("ui.custom.vcpp_title")) {
+                    SymbolTile(name: "shippingbox.fill", colors: hasNativeVcpp ? TileColors.green : TileColors.blue)
+                } detail: {
+                    Text(hasNativeVcpp
+                        ? L10n.string("ui.custom.vcpp_installed")
+                        : L10n.string("ui.custom.vcpp_missing"))
+                } accessory: {
+                    if isInstallingVcpp {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text(L10n.string("ui.custom.vcpp_installing"))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                    } else {
+                        GlassCapsuleButton(
+                            title: L10n.string("ui.custom.vcpp_install_button"),
+                            identifier: "custom-settings-install-vcpp",
+                            action: installVcppRuntime
+                        )
+                    }
+                }
+                if let vcppError {
+                    Text(vcppError)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.red)
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 8)
+                }
+            }
         }
     }
 

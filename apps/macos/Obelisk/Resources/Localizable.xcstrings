@@ -79531,6 +79531,266 @@
           }
         }
       }
+    },
+    "ui.custom.vcpp_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual C++ Runtime"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual C++ Runtime"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual C++ Runtime"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual C++ Runtime"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual C++ Runtime"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual C++ ランタイム"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual C++ Runtime"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual C++ 运行库"
+          }
+        }
+      }
+    },
+    "ui.custom.vcpp_installed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft Visual C++ Redistributable is installed in this prefix."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft Visual C++ Redistributable ist in diesem Prefix installiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft Visual C++ Redistributable está instalado en este prefijo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft Visual C++ Redistributable est installé dans ce préfixe."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft Visual C++ Redistributable è installato in questo prefisso."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このプレフィックスには Microsoft Visual C++ 再頒布可能パッケージがインストールされています。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Microsoft Visual C++ Redistributable está instalado neste prefixo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Wine 前缀已安装 Microsoft Visual C++ 运行库。"
+          }
+        }
+      }
+    },
+    "ui.custom.vcpp_missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using Wine's built-in stubs. Install Microsoft's Visual C++ 2015–2022 Redistributable if the game crashes on startup or reports missing msvcp140 / vcruntime140 DLLs."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwendet integrierte Wine-Stubs. Installiere Microsoft Visual C++ 2015–2022 Redistributable, wenn das Spiel beim Start abstürzt oder fehlende msvcp140-/vcruntime140-DLLs meldet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usando stubs integrados de Wine. Instala Microsoft Visual C++ 2015–2022 Redistributable si el juego falla al iniciar o reporta DLLs msvcp140 / vcruntime140 faltantes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise les stubs intégrés de Wine. Installez Microsoft Visual C++ 2015–2022 Redistributable si le jeu plante au démarrage ou signale des DLL msvcp140 / vcruntime140 manquantes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa gli stub integrati di Wine. Installa Microsoft Visual C++ 2015–2022 Redistributable se il gioco si arresta all'avvio o segnala DLL msvcp140 / vcruntime140 mancanti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wine 組み込みのスタブを使用しています。起動時にクラッシュしたり msvcp140 / vcruntime140 DLL 不足を報告する場合は Microsoft Visual C++ 2015–2022 再頒布可能パッケージをインストールしてください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usando stubs internos do Wine. Instale o Microsoft Visual C++ 2015–2022 Redistributable se o jogo travar ao iniciar ou relatar DLLs msvcp140 / vcruntime140 ausentes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前使用 Wine 内置存根。如果游戏启动崩溃或提示缺少 msvcp140 / vcruntime140 DLL，请安装 Microsoft Visual C++ 2015–2022 运行库。"
+          }
+        }
+      }
+    },
+    "ui.custom.vcpp_install_button": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install VC++"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VC++ installieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalar VC++"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer VC++"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installa VC++"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VC++ をインストール"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalar VC++"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装 VC++"
+          }
+        }
+      }
+    },
+    "ui.custom.vcpp_installing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird installiert…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalando…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installation…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installazione…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストール中…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalando…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在安装…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

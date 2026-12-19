@@ -26,6 +26,7 @@ pub(crate) mod linux_engine;
 mod macos;
 mod prerequisites;
 pub(crate) mod registry;
+pub mod vcredist;
 
 pub(crate) use macos::cleanup_volume_drive_links;
 

@@ -412,6 +412,20 @@ final class CustomGamesModel {
         updateGame(game)
     }
 
+    /// The Wine prefix directory used for `game`, falling back to Obelisk's
+    /// per-game default prefix under `Prefixes/Custom/<id>`.
+    func resolvedPrefixPath(for game: CustomGame, override: String? = nil) -> String {
+        let candidate = (override ?? game.winePrefixPath)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let candidate, !candidate.isEmpty {
+            return candidate
+        }
+        return directory
+            .appendingPathComponent("Prefixes")
+            .appendingPathComponent("Custom")
+            .appendingPathComponent(game.id)
+            .path
+    }
+
     /// Removes the game. An app open for it stays open, so nothing the
     /// player has not saved is lost: Obelisk only stops tracking it. One
     /// macOS is still opening is asked to quit once it opens.

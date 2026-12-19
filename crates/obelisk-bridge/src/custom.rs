@@ -169,6 +169,47 @@ pub fn is_linux_executable(executable_path: String) -> bool {
     custom::is_linux_binary(path)
 }
 
+/// The custom game's engine, as its Visual C++ installer sees it.
+fn vcpp_engine(engine: LaunchEngine) -> Engine {
+    match engine {
+        LaunchEngine::Rosetta | LaunchEngine::Arm64 => Engine::Rosetta,
+        LaunchEngine::Linux => Engine::Linux,
+        LaunchEngine::ProtonExperimental => Engine::ProtonExperimental,
+        LaunchEngine::ProtonGe => Engine::ProtonGe,
+    }
+}
+
+/// Whether Microsoft's Visual C++ Redistributable (its `msvcp140.dll`, not
+/// Wine's builtin) is in the custom game's Wine prefix.
+#[uniffi::export]
+pub fn is_custom_vcpp_installed(prefix: String, engine: LaunchEngine) -> bool {
+    let prefix = game_runtime::wine::vcredist::effective_prefix(
+        std::path::Path::new(&prefix),
+        vcpp_engine(engine),
+    );
+    game_runtime::wine::vcredist::is_native_vcpp_installed(&prefix)
+}
+
+/// Downloads Microsoft's Visual C++ 2015-2022 Redistributable and installs
+/// it silently into the custom game's Wine prefix.
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn install_custom_vcpp(
+    prefix: String,
+    engine: LaunchEngine,
+    runner: Option<String>,
+    locations: ObeliskLocations,
+) -> Result<(), CustomLaunchError> {
+    let locations = Locations::from(&locations);
+    game_runtime::wine::vcredist::install_for_custom_prefix(
+        std::path::Path::new(&prefix),
+        vcpp_engine(engine),
+        runner.as_deref().map(std::path::Path::new),
+        &locations,
+    )
+    .await
+    .map_err(|message| CustomLaunchError::Failed { message })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
