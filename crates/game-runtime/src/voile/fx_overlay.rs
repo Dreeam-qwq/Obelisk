@@ -181,9 +181,13 @@ impl OptionalProton {
     }
 
     fn dir(self, voile_root: &Path) -> PathBuf {
-        crate::voile::linux_runtime(voile_root)
-            .unwrap_or_else(|| voile_root.join(DEVELOPMENT).join("linux"))
-            .join(self.subdir())
+        let linux = if super::pinned_fx() {
+            super::destination(voile_root, super::release()).join("linux")
+        } else {
+            crate::voile::linux_runtime(voile_root)
+                .unwrap_or_else(|| voile_root.join(DEVELOPMENT).join("linux"))
+        };
+        linux.join(self.subdir())
     }
 
     fn enabled(self, voile_root: &Path) -> bool {
@@ -222,6 +226,9 @@ impl OptionalProton {
     }
 
     fn update_stamp(self, voile_root: &Path, installed: bool) {
+        if super::pinned_fx() {
+            return;
+        }
         let current = voile_root.join(DEVELOPMENT);
         let Some(mut stamp) = read_stamp(&current) else {
             return;
@@ -238,13 +245,10 @@ impl OptionalProton {
     fn offload(self, voile_root: &Path) -> std::io::Result<u64> {
         let dir = self.dir(voile_root);
         let freed = dir_size_bytes(&dir);
-        for candidate in [
-            dir,
-            voile_root
-                .join(DEVELOPMENT)
-                .join("linux")
-                .join(self.subdir()),
-        ] {
+        let legacy = (!super::pinned_fx()).then(|| {
+            voile_root.join(DEVELOPMENT).join("linux").join(self.subdir())
+        });
+        for candidate in std::iter::once(dir).chain(legacy) {
             match fs::remove_dir_all(&candidate) {
                 Ok(()) => {}
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
@@ -500,6 +504,11 @@ fn is_valid_release(rel: &OverlayRelease) -> bool {
 ///   release is installed or being installed), or when a managed `Voile/current`
 ///   is behind the wanted overlay tag or behind the newest installed base Voile.
 pub(crate) fn needs_install(voile_root: &Path) -> bool {
+    if super::pinned_fx() {
+        return [OptionalProton::Experimental, OptionalProton::Ge]
+            .iter()
+            .any(|p| p.enabled(voile_root) && !p.installed(voile_root));
+    }
     if disabled() {
         return false;
     }
@@ -685,6 +694,16 @@ pub(crate) async fn install(
     prefixes_root: &Path,
     progress: &Install,
 ) -> Result<(), Failure> {
+    // The full FX archive already supplies Wine, wsd and GStreamer.
+    // Only separately opted-in Proton trees may be added to it.
+    if super::pinned_fx() {
+        for proton in [OptionalProton::Experimental, OptionalProton::Ge] {
+            if proton.enabled(voile_root) && !proton.installed(voile_root) {
+                proton.install(voile_root).await?;
+            }
+        }
+        return Ok(());
+    }
     if !needs_install(voile_root) {
         return Ok(());
     }

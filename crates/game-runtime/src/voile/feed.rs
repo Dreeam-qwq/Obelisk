@@ -56,6 +56,9 @@ pub(super) struct Offered {
 /// The releases the last checked feed in `root` offers, its pre-releases
 /// among them, or none.
 pub(super) fn offered(root: &Path) -> Vec<Offered> {
+    if super::pinned_fx() {
+        return Vec::new();
+    }
     fs::read(root.join(KEPT))
         .ok()
         .and_then(|feed| releases(&feed))
@@ -65,6 +68,9 @@ pub(super) fn offered(root: &Path) -> Vec<Offered> {
 /// Reads the feed again and keeps it in `root` once its signature holds.
 /// Without the network, or with a feed it cannot check, the last one stays.
 pub(crate) async fn refresh(root: &Path) {
+    if super::pinned_fx() {
+        return;
+    }
     let signature = format!("{URL}.sig");
     let (feed, signature) = tokio::join!(
         crate::remote::fetched(URL),

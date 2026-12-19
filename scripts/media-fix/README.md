@@ -55,9 +55,9 @@ FX is not an HLS control.
 
 This is separate from the decoder issue above. The FX Wine build at
 `320857e` can reset a null audio client on `IMFStreamSink::Flush`. The
-[Voile dev/camera overlay](https://github.com/Dreeam-qwq/Voile/tree/dev/camera)
-needs `dev/camera/wine-mf-sar-flush.patch` (Wine 53b53452 and 37fd158b).
-Build the overlay with that patch before updating prefixes. The GStreamer
+[Voile dev/fx build](https://github.com/Dreeam-qwq/Voile/tree/dev/fx)
+applies `dev/camera/wine-mf-sar-flush.patch` (Wine 53b53452 and 37fd158b).
+Build the full FX runtime before updating prefixes. The GStreamer
 build script alone does not replace Wine.
 
 On launch, Obelisk copies the selected Linux Voile runtime's `mf.dll` over

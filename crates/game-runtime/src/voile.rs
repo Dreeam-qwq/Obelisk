@@ -1,6 +1,8 @@
-//! Voile, the Wine runtime Windows games run in. Obelisk runs the newest
-//! release installed that keeps its contract: the paths, variables and
-//! programs it relies on in a runtime, which docs/CONTRACT.md lists. As a
+//! FX app builds select the exact archive pinned by build-rust.sh, with
+//! all engines from one commit. Unpinned builds follow the upstream policy:
+//! Obelisk runs the newest installed release that keeps its contract.
+//! The contract describes the paths, variables and
+//! programs it relies on in a runtime (docs/CONTRACT.md). As a
 //! Windows game launches, Obelisk reads Voile's feed: the player takes a
 //! newer release of its contract before the game starts, with what it brings
 //! in view, or starts the game in the release in place unless it needs the
@@ -74,13 +76,32 @@ pub struct Release {
 #[derive(Debug, Deserialize)]
 struct BuiltIn {
     contract: u32,
+    fx_commit: Option<String>,
     #[serde(flatten)]
     release: Release,
 }
 
 fn built_in() -> &'static BuiltIn {
     static VALUE: OnceLock<BuiltIn> = OnceLock::new();
-    VALUE.get_or_init(|| serde_json::from_str(RELEASE).expect("checked-in Voile release"))
+    VALUE.get_or_init(|| {
+        let pin = option_env!("OBELISK_FX_VOILE_PIN");
+        let built: BuiltIn = serde_json::from_str(pin.unwrap_or(RELEASE)).expect("Voile pin");
+        assert_eq!(pin.is_some(), built.fx_commit.is_some(), "missing FX commit");
+        built
+    })
+}
+
+pub(crate) fn pinned_fx() -> bool {
+    built_in().fx_commit.is_some()
+}
+
+// The upstream version alone cannot distinguish two builds of the fork.
+fn destination(root: &Path, release: &Release) -> PathBuf {
+    if pinned_fx() {
+        root.join(format!("fx-{}", release.sha256))
+    } else {
+        root.join(&release.version)
+    }
 }
 
 /// The release Obelisk was built with, which Transfers and launches install
@@ -124,7 +145,7 @@ pub fn runtime(root: &Path) -> Option<PathBuf> {
 /// The runtime install-dev.sh put in `root`, when there is one.
 fn development(root: &Path) -> Option<PathBuf> {
     let development = root.join(DEVELOPMENT);
-    has_wine(&development).then_some(development)
+    (!pinned_fx() && has_wine(&development)).then_some(development)
 }
 
 fn has_wine(runtime: &Path) -> bool {
@@ -134,14 +155,19 @@ fn has_wine(runtime: &Path) -> bool {
 /// Whether `runtime` holds the Wine of `release`, as its runtime.json names
 /// it.
 fn holds(runtime: &Path, release: &str) -> bool {
-    has_wine(runtime) && version(runtime).as_deref() == Some(release)
+    has_wine(runtime)
+        && manifest(runtime).is_some_and(|m| {
+            m.version == release
+                && m.contract == contract()
+                && (!pinned_fx() || m.voile == built_in().fx_commit)
+        })
 }
 
 /// The engine in the development runtime when built, else the one in
 /// the selected release. Never mix components of two releases.
 fn bundled(root: &Path, folder: &str, present: fn(&Path) -> bool) -> Option<PathBuf> {
     let development = root.join(DEVELOPMENT).join(folder);
-    if present(&development) {
+    if !pinned_fx() && present(&development) {
         return Some(development);
     }
     let engine = newest(root, &Offer::read(root))?.1.join(folder);
@@ -218,6 +244,7 @@ pub(crate) fn release_of(runtime: &Path) -> Option<String> {
 #[derive(Deserialize)]
 struct Manifest {
     version: String,
+    voile: Option<String>,
     /// The releases before `CONTRACT` kept the first contract.
     #[serde(default = "first_contract")]
     contract: u32,
@@ -283,6 +310,11 @@ fn is_beta(version: &str) -> bool {
 /// version's numbers: a folder named after the release its runtime.json
 /// names, of Obelisk's contract, that `offer` does not leave.
 fn newest(root: &Path, offer: &Offer) -> Option<(Vec<u64>, PathBuf)> {
+    if pinned_fx() {
+        let pin = release();
+        let runtime = destination(root, pin);
+        return holds(&runtime, &pin.version).then_some((numbers(&pin.version)?, runtime));
+    }
     fs::read_dir(root)
         .ok()?
         .flatten()
@@ -506,7 +538,7 @@ impl Install {
         if let Some(development) = manual_development(root) {
             return Ok(development);
         }
-        let destination = root.join(&release.version);
+        let destination = destination(root, release);
         let present = holds(&destination, &release.version);
         let lost = if present {
             missing_libraries(&destination.join(LINUX))
@@ -662,6 +694,12 @@ pub fn remove_replaced(root: &Path) {
         .file_name()
         .map(|name| name.to_string_lossy().into_owned());
     remove_entries(root, |name| {
+        if pinned_fx() {
+            // Leave upstream releases and any manual current install intact.
+            return name.strip_prefix("fx-").is_some_and(|hash| {
+                hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+            }) && Some(name) != kept.as_deref();
+        }
         name != DEVELOPMENT
             && Some(name) != kept.as_deref()
             && name != feed::KEPT

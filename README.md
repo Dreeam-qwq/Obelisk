@@ -35,6 +35,15 @@
   <a href="https://github.com/SpecialOperations/Obelisk"><img src="assets/readme/macbook.png" alt="Obelisk FX's Home on a MacBook Pro: Rocket League, the recently played games and the games installed on this Mac" width="800"></a>
 </p>
 
+## Voile runtime on this branch
+
+Builds of this fork pin the latest successful [Dreeam-qwq/Voile `dev/fx` build](https://github.com/Dreeam-qwq/Voile/actions/workflows/fx.yml).
+The app and Steam helper use the same archive, not the upstream Voile feed or a
+separate Wine overlay. A newer runtime is picked up on the next Obelisk build.
+See [building with Voile FX](CONTRIBUTING.md#windows-games-in-development).
+The download links and installation instructions for SpecialOperations below
+describe that fork's binaries, not builds of this branch.
+
 ## Obelisk FX Features & Improvements
 
 - **MetalFX Spatial Upscaling** (Linux engine): Toggle right under **Render resolution** in a game's **Launch Settings**. Render at 45%–75% resolution (50% sweet spot) for higher FPS and upscale sharply to native Retina pixels with Apple MetalFX. 

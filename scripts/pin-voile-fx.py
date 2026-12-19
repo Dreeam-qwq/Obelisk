@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Emit the immutable Voile pin for an Obelisk FX build, never the upstream feed."""
+import base64
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+REPO = "Dreeam-qwq/Voile"
+BRANCH = "dev/fx"
+WORKFLOW = ".github/workflows/fx.yml"
+
+
+def api(path):
+    return json.loads(subprocess.check_output([
+        "curl", "-fsS", "--retry", "2", "--max-time", "30",
+        f"https://api.github.com/repos/{REPO}/{path}",
+    ]))
+
+
+def latest():
+    # Query repository runs: the FX workflow need not exist on the default branch.
+    page = 1
+    while True:
+        runs = api(f"actions/runs?branch=dev%2Ffx&status=success&per_page=100&page={page}")["workflow_runs"]
+        for run in runs:
+            if (run["path"] == WORKFLOW and run["head_branch"] == BRANCH
+                    and run["event"] in ("push", "workflow_dispatch")
+                    and run["conclusion"] == "success" and run["head_repository"]["full_name"] == REPO):
+                return run
+        if len(runs) < 100:
+            raise ValueError(f"No successful {REPO}:{BRANCH} runtime build. Run {WORKFLOW} first.")
+        page += 1
+
+
+def pin(contract):
+    run = latest()
+    commit = run["head_sha"]
+    tag = f"fx-{run['id']}-{run['run_attempt']}"
+    if api(f"git/ref/tags/{tag}")["object"]["sha"] != commit:
+        raise ValueError(f"{tag} does not point to {commit}")
+    if int(base64.b64decode(api(f"contents/CONTRACT?ref={commit}")["content"])) != contract:
+        raise ValueError("The fork runtime contract does not match Obelisk")
+    release = api(f"releases/tags/{tag}")
+    assets = [a for a in release["assets"] if a["name"].endswith(".tar.xz")]
+    if release["draft"] or release["tag_name"] != tag or len(assets) != 1:
+        raise ValueError(f"Expected one published runtime in {tag}")
+    asset = assets[0]
+    version = re.fullmatch(r"voile-(v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+)\.tar\.xz", asset["name"])
+    digest = re.fullmatch("sha256:([0-9a-f]{64})", asset.get("digest") or "")
+    url = f"https://github.com/{REPO}/releases/download/{tag}/{asset['name']}"
+    if not (version and digest and asset["size"] > 0 and asset["browser_download_url"] == url):
+        raise ValueError(f"Invalid runtime asset or missing GitHub SHA-256 in {tag}")
+    return dict(contract=contract, version=version[1], url=url, size=asset["size"],
+                sha256=digest[1], fx_commit=commit)
+
+
+if __name__ == "__main__":
+    metadata = Path(__file__).resolve().parents[1] / "crates/game-runtime/voile-release.json"
+    try:
+        print(json.dumps(pin(json.loads(metadata.read_text())["contract"])))
+    except (ValueError, KeyError, subprocess.CalledProcessError) as exc:
+        sys.exit(f"Cannot pin Voile FX: {exc}")

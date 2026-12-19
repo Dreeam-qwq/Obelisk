@@ -25,6 +25,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Pin the latest successful Dreeam-qwq/Voile dev/fx build
+        run: |
+          mkdir -p build
+          python3 scripts/pin-voile-fx.py > build/voile-fx.json
+          cat build/voile-fx.json
       - name: Prepare Apple silicon and Intel targets
         run: |
           xcodebuild -version
@@ -41,6 +46,9 @@ jobs:
           restore-keys: dev-cargo-${{ runner.arch }}-
       - name: Test runtime and UniFFI
         run: cargo test --locked -p game-runtime -p obelisk-bridge --lib
+      - name: Test the pinned runtime independently of the upstream feed fixtures
+        run: |
+          OBELISK_FX_VOILE_PIN="$(cat build/voile-fx.json)" cargo test --locked -p game-runtime --lib pinned_fx_runtime -- --ignored
       - name: Build and verify ad-hoc Debug app
         run: bash scripts/dev-build.sh
       - name: Test camera consent with synthetic devices only

@@ -115,6 +115,42 @@ fn the_checked_in_release_names_its_archive_and_obelisk_s_contract() {
     assert!(contract() >= 1);
 }
 
+#[tokio::test]
+#[ignore = "requires the resolved OBELISK_FX_VOILE_PIN from the app build"]
+async fn pinned_fx_runtime_ignores_legacy_installs_feeds_and_overlays() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let pin = release();
+    let commit = built_in().fx_commit.as_deref().unwrap();
+    assert!(pin.url.starts_with("https://github.com/Dreeam-qwq/Voile/releases/download/fx-"));
+    feed(root, &offered("v99.0.0-1", contract(), None));
+    lay(root, "current", "{}");
+    let legacy = format!(r#"{{"version":"{}"}}"#, pin.version);
+    lay(root, &pin.version, &legacy);
+    assert_eq!(Offer::read(root).wanted(), *pin);
+    assert_eq!(standing(root, None), Standing::Missing);
+    assert!(linux_runtime(root).is_none());
+    assert!(arm64_runtime(root).is_none());
+
+    let folder = format!("fx-{}", pin.sha256);
+    let fx = root.join(&folder);
+    lay(root, &folder, &legacy);
+    assert!(runtime(root).is_none(), "missing fork commit");
+    let manifest = serde_json::json!({
+        "version": pin.version, "voile": commit, "contract": contract()
+    });
+    fs::write(fx.join(MANIFEST), manifest.to_string()).unwrap();
+    assert_eq!(standing(root, None), Standing::Current);
+    assert_eq!(linux_runtime(root), Some(fx.join("linux")));
+    assert_eq!(arm64_runtime(root), Some(fx.join("arm64")));
+    assert!(!fx_overlay::needs_install(root));
+    let installed = Install::new().run_with_overlay(root, root, None).await.unwrap();
+    assert_eq!(installed, fx);
+    remove_replaced(root);
+    assert!(root.join("current/bin/wine").is_file());
+    assert!(root.join(&pin.version).is_dir());
+}
+
 #[test]
 fn versions_order_by_their_numbers() {
     assert_eq!(numbers("v26.3.0-16"), Some(vec![26, 3, 0, 16, 1, 0]));

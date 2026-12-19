@@ -14,6 +14,11 @@ esac
 # Obelisk ships no Valve binary: a Steam game's download, or a launch that
 # misses them, gets the pinned packages from Valve's CDN. Remove the payload earlier builds bundled.
 rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/SteamRuntime"
+# Use the exact pin resolved by the preceding bridge build, even if a
+# new Voile build finished in between.
+OBELISK_FX_VOILE_PIN="$(cat "$PROJECT_ROOT/build/rust/${CONFIGURATION:-Debug}/voile-fx.json")"
+[[ -n "$OBELISK_FX_VOILE_PIN" ]] || exit 1
+export OBELISK_FX_VOILE_PIN
 export CARGO_TARGET_DIR="$PROJECT_ROOT/build/steam-native-target"
 cargo build --locked --manifest-path "$PROJECT_ROOT/crates/steam-native/Cargo.toml" \
     --workspace --bin obelisk-steam-host --lib --profile "$PROFILE_NAME" --target aarch64-apple-darwin

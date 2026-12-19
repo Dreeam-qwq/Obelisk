@@ -321,7 +321,11 @@ impl RuntimeSource for Downloads {
         Box::pin(async move {
             tokio::join!(
                 crate::voile::refresh(&self.0.voile),
-                crate::voile::fx_overlay::refresh(&self.0.voile),
+                async {
+                    if !crate::voile::pinned_fx() {
+                        crate::voile::fx_overlay::refresh(&self.0.voile).await;
+                    }
+                },
                 crate::profile::refresh(&self.0.library),
             );
         })

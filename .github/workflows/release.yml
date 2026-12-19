@@ -82,8 +82,11 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "KEYCHAIN=$RUNNER_TEMP/obelisk-signing.keychain-db" >> "$GITHUB_ENV"
 
-      - name: Pin the newest Voile release of Obelisk's contract
-        run: scripts/pin-voile.sh
+      - name: Pin the latest successful Dreeam-qwq/Voile dev/fx build
+        run: |
+          mkdir -p build
+          python3 scripts/pin-voile-fx.py > build/voile-fx.json
+          cat build/voile-fx.json
 
       - name: Install the Rust targets
         run: |
