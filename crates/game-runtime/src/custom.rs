@@ -222,8 +222,12 @@ pub fn launch_custom(
                     },
                     compatibility: false,
                     executable: None,
+                    replace_only: None,
                     bootstrapper: None,
                     profile_arguments: Vec::new(),
+                    arguments_unless: Vec::new(),
+                    hide_avx: false,
+                    processes: None,
                     arguments: Vec::new(),
                     variables: config
                         .environment
