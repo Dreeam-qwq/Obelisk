@@ -6,7 +6,7 @@ import zlib
 /// from the SOS button on its page.
 enum BugReportSubject: Hashable {
     case app
-    case game(store: SessionStorefront, id: String, name: String)
+    case game(store: SessionStorefront, id: String, name: String, installDirectory: String? = nil)
 }
 
 private extension BugReportSubject {
@@ -14,7 +14,15 @@ private extension BugReportSubject {
     var diagnostics: DiagnosticsSubject {
         switch self {
         case .app: .app
-        case let .game(store, id, _): .game(storefront: store, id: id)
+        case let .game(store, id, _, _): .game(storefront: store, id: id)
+        }
+    }
+
+    /// Where the game is installed, whose engine logs a report attaches.
+    var installDirectory: String? {
+        switch self {
+        case .app: nil
+        case let .game(_, _, _, installDirectory): installDirectory
         }
     }
 }
@@ -56,7 +64,7 @@ struct BugReport: Encodable, Equatable {
         case .app:
             kind = "app"
             game = nil
-        case let .game(store, id, name):
+        case let .game(store, id, name, _):
             kind = "game"
             game = Game(store: store.siteName, id: id, name: name)
         }
@@ -127,13 +135,18 @@ struct BugReportSources: Sendable {
     static let maxFiles = 10
     private static let maxCrashReports = 4
     private static let maxReadBytes = 16 * 1024 * 1024
+    private static let maxEngineLogBytes = 256 * 1024
 
     @MainActor static var live: BugReportSources {
         let locations = ObeliskLocations.live
         return BugReportSources(
             diagnostics: { subject, now in
-                diagnosticFiles(locations: locations, subject: subject.diagnostics, now: now)
-                    .map { URL(fileURLWithPath: $0) }
+                let files = diagnosticFiles(locations: locations, subject: subject.diagnostics, now: now)
+                let engineLogs = subject.installDirectory.map {
+                    engineDiagnosticLogs(locations: locations, installPath: $0)
+                } ?? []
+                var seen = Set<String>()
+                return (files + engineLogs).filter { seen.insert($0).inserted }.map { URL(fileURLWithPath: $0) }
             },
             crashReports: URL.libraryDirectory.appending(path: "Logs/DiagnosticReports", directoryHint: .isDirectory),
             process: ProcessInfo.processInfo.processName, home: NSHomeDirectory(),
@@ -211,12 +224,16 @@ struct BugReportSources: Sendable {
     }
 
     /// The end of the file at `url`: a log can grow without bound, and its
-    /// end is where errors are.
+    /// end is where errors are. Engine logs (Unity Player.log, Unreal
+    /// Saved/Logs) keep their last 256 KB.
     private static func tail(of url: URL) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         guard let size = try? handle.seekToEnd() else { return nil }
-        try? handle.seek(toOffset: size > UInt64(maxReadBytes) ? size - UInt64(maxReadBytes) : 0)
+        let name = url.lastPathComponent
+        let isEngineLog = name == "Player.log" || name == "Player-prev.log" || url.path.contains("/Saved/Logs/")
+        let cap = UInt64(isEngineLog ? maxEngineLogBytes : maxReadBytes)
+        try? handle.seek(toOffset: size > cap ? size - cap : 0)
         return String(decoding: (try? handle.readToEnd()) ?? Data(), as: UTF8.self)
     }
 
@@ -248,8 +265,9 @@ enum BugReportPayload {
     static let cutNote = "[Obelisk cut the start of this file so the report fits.]\n"
 
     /// `text` without the Metal HUD's frame lines, with the player's home
-    /// folder as `~`, as Unix or Wine writes it, and without the identifiers
-    /// macOS writes in crash reports.
+    /// folder as `~`, as Unix or Wine writes it, without the identifiers
+    /// macOS writes in crash reports, and without bearer tokens, credentials
+    /// or SteamID64s.
     static func redacted(_ text: String, home: String) -> String {
         var result = withoutMetalHudFrames(text: text)
         let user = URL(fileURLWithPath: home).lastPathComponent
@@ -257,7 +275,16 @@ enum BugReportPayload {
             ? #"(?i)[/\\]users[/\\]\#(NSRegularExpression.escapedPattern(for: user))(?![\w.-])"#
             : NSRegularExpression.escapedPattern(for: home)
         let identifiers = #""(crashReporterKey|deviceIdentifierForVendor|bootSessionUUID|sleepWakeUUID)"(\s*:\s*)"[^"]*""#
-        for (pattern, template) in [(homePattern, "~"), (identifiers, #""$1"$2"<removed>""#)] {
+        let bearerToken = #"(?i)(Bearer\s+)[A-Za-z0-9._\-+/=]{8,}"#
+        let secretFields = #"(?i)((?:"?(?:password|passwd|access_token|refresh_token|auth_token|api_?key|secret(?:_key)?|session_?token|token)"?)\s*[:=]\s*"?)([^\s"',;}{]{4,})"#
+        let steamID64 = #"\b7656119\d{10}\b"#
+        for (pattern, template) in [
+            (homePattern, "~"),
+            (identifiers, #""$1"$2"<removed>""#),
+            (bearerToken, "$1<redacted>"),
+            (secretFields, "$1<redacted>"),
+            (steamID64, "<steamid>"),
+        ] {
             guard let expression = try? NSRegularExpression(pattern: pattern) else { continue }
             result = expression.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result),
                                                          withTemplate: template)

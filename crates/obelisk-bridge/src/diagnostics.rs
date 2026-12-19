@@ -74,6 +74,17 @@ pub fn without_metal_hud_frames(text: String) -> String {
     game_runtime::metal_hud::without_frame_lines(&text)
 }
 
+/// Unity `Player.log` and recent Unreal `Saved/Logs` files of the Windows
+/// installation in `install_path`, so bug reports carry the engine's own
+/// crash details.
+#[uniffi::export]
+pub fn engine_diagnostic_logs(locations: ObeliskLocations, install_path: String) -> Vec<String> {
+    diagnostics::engine_logs::discover(Path::new(&install_path), Path::new(&locations.wine_prefixes))
+        .into_iter()
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

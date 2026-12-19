@@ -34,7 +34,7 @@ struct BugReportSheet: View {
     private var title: String {
         switch model.subject {
         case .app: L10n.string("ui.report.app_title", AppIdentity.name)
-        case let .game(_, _, name): L10n.string("ui.report.game_title", name)
+        case let .game(_, _, name, _): L10n.string("ui.report.game_title", name)
         }
     }
 

@@ -12,6 +12,8 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+pub mod engine_logs;
+
 /// Obelisk's logs, in the user's home.
 const LOGS: &str = "Library/Logs/Obelisk";
 /// The words starting a launch's reports, in the order a report lists them.

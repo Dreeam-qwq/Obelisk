@@ -214,7 +214,8 @@ struct GameDetailPage<Model: LibraryStorefront, HeroArtwork: View, Cover: View, 
                         }
                     }
                     if let id = Model.Store.storeGameID(game.id) {
-                        GameReportButton(subject: .game(store: Model.Store.storefront, id: id, name: name),
+                        GameReportButton(subject: .game(store: Model.Store.storefront, id: id, name: name,
+                                                        installDirectory: installations.selectedReceipt?.directory),
                                          gameName: name)
                     }
                     if let receipt = installations.selectedReceipt {
