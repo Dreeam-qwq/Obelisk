@@ -49,8 +49,9 @@ const LOADER_LOG_BYTES: u64 = 1024 * 1024;
 const D3DMETAL_FRAMEWORK: &str = "lib/external/D3DMetal.framework/D3DMetal";
 /// The registry GStreamer keeps of the runtime's plugins.
 const GSTREAMER_REGISTRY: &str = "obelisk-gstreamer-registry.bin";
-/// Success, "a newer version is already installed" and "restart required".
-const INSTALLED: [i32; 3] = [0, 1638, 3010];
+/// Success, "a newer version is already installed" and "restart required",
+/// also as 102 and 194: Wine's exit status keeps only the low 8 bits.
+const INSTALLED: [i32; 5] = [0, 102, 194, 1638, 3010];
 /// DXMT's options, `key=value` each, separated by `;`.
 const DXMT_CONFIG: &str = "DXMT_CONFIG";
 
@@ -87,6 +88,7 @@ const ROSETTA: Facts = Facts {
             "DOTNET_EnableWriteXorExecute",
             "GST_PLUGIN_SYSTEM_PATH",
             "GST_REGISTRY",
+            "GST_REGISTRY_FORK",
             "CX_APPLEGPTK_LIBD3DSHARED_PATH",
             "D3DMETAL_FRAMEWORK_PATH",
             "WINEDLLPATH_PREPEND",
@@ -198,6 +200,7 @@ impl Adapter for MacWine {
         process::support(config)?;
         boot(config, &locations.home)?;
         super::registry::disable_crash_dialog(&config.prefix);
+        cleanup_volume_drive_links(&config.prefix, install);
         storefront.furnish_prefix(config)?;
         if bridge {
             mach9::prepare_steam(config, &locations.home)?;
@@ -618,6 +621,7 @@ fn environment(config: &Config) -> HashMap<String, String> {
                 .to_string_lossy()
                 .into_owned(),
         );
+        environment.insert("GST_REGISTRY_FORK".into(), "no".into());
     }
     // CrossOver's Wine preloads libd3dshared whatever renders.
     if let Some(library) = d3dmetal(config) {
@@ -953,3 +957,43 @@ pub(super) mod process;
 
 #[cfg(test)]
 mod tests;
+
+/// Removes Wine `dosdevices/[d-y]:` (and `::`) symlinks pointing at `/Volumes/*`
+/// mounted disks so external drives or disk images do not stall Wine path probing
+/// or leak unrelated volumes into games, while keeping whichever `/Volumes/<vol>`
+/// holds `install`.
+pub(crate) fn cleanup_volume_drive_links(prefix: &Path, install: &Path) {
+    let Ok(entries) = fs::read_dir(prefix.join("dosdevices")) else {
+        return;
+    };
+    let install = install.canonicalize().unwrap_or_else(|_| install.to_path_buf());
+    let keep = volume_root(&install);
+    for entry in entries.flatten() {
+        if !entry.file_type().is_ok_and(|kind| kind.is_symlink())
+            || !entry.file_name().to_str().is_some_and(is_removable_drive_link)
+        {
+            continue;
+        }
+        let Some(volume) = fs::read_link(entry.path()).ok().and_then(|target| volume_root(&target)) else {
+            continue;
+        };
+        if keep.as_ref() != Some(&volume) {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
+fn is_removable_drive_link(name: &str) -> bool {
+    let Some((&letter, rest)) = name.as_bytes().split_first() else {
+        return false;
+    };
+    (b'd'..=b'y').contains(&letter.to_ascii_lowercase()) && (rest == b":" || rest == b"::")
+}
+
+fn volume_root(path: &Path) -> Option<PathBuf> {
+    let mut components = path.components();
+    if components.next()?.as_os_str() != "/" || components.next()?.as_os_str() != "Volumes" {
+        return None;
+    }
+    Some(Path::new("/Volumes").join(components.next()?.as_os_str()))
+}

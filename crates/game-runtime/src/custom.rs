@@ -434,6 +434,7 @@ pub fn launch_custom(
     }
 
     wine::registry::disable_crash_dialog(&config.prefix);
+    wine::cleanup_volume_drive_links(&config.prefix, working_dir);
 
     // Set up log file in <library>/Logs/Custom/<game_stem>.log
     let logs_dir = locations.library.join("Logs/Custom");
@@ -488,6 +489,7 @@ pub fn launch_custom(
             "GST_REGISTRY",
             config.prefix.join("obelisk-gstreamer-registry.bin"),
         );
+        command.env("GST_REGISTRY_FORK", "no");
     }
 
     if config.performance_hud {

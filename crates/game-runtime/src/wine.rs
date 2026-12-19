@@ -19,10 +19,13 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub mod backups;
 pub(crate) mod linux_engine;
 mod macos;
 mod prerequisites;
 pub(crate) mod registry;
+
+pub(crate) use macos::cleanup_volume_drive_links;
 
 pub(crate) use macos::process::EpicRelaunch;
 
@@ -1061,6 +1064,7 @@ fn remove_prefixes(
         let prefix = adapter
             .prefix(rosetta)
             .map_err(|_| RemovalFailure::Unsafe(rosetta.to_owned()))?;
+        let _ = backups::backup_prefix_saves(&locations.library, &prefix);
         adapter.remove(locations, &prefix)?;
     }
     crate::launch_settings::remove(&locations.library, install)?;
