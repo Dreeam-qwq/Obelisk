@@ -279,6 +279,12 @@ impl Settings {
         };
         started.arguments.extend_from_slice(defaults);
         started.arguments.extend_from_slice(&self.arguments);
+        let chromium = crate::wine::chromium::extra_arguments(
+            install,
+            Path::new(&started.executable),
+            &started.arguments,
+        );
+        started.arguments.extend(chromium);
         if self.vr_mode.is_enabled() {
             strip_flat_vr_arguments(&mut started.arguments);
             let dx11_args = crate::vr::detect(install).dx11_arguments(&started.arguments);

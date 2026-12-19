@@ -463,6 +463,11 @@ pub fn launch_custom(
     for arg in &config.arguments {
         command.arg(arg);
     }
+    command.args(wine::chromium::extra_arguments(
+        working_dir,
+        &config.executable,
+        &config.arguments,
+    ));
 
     // Prepare clean environment matching Obelisk runtime conventions
     command.env_clear();
