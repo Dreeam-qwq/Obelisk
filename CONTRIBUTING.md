@@ -59,8 +59,8 @@ This checks the translations, runs `cargo fmt`, Clippy and the Rust tests, runs 
 
 ## Windows games in development
 
-The FX app and Steam helper pin the newest successful `fx.yml` build on
-[Dreeam-qwq/Voile:dev/fx](https://github.com/Dreeam-qwq/Voile/tree/dev/fx).
+The FX app and Steam helper pin the newest successful `dev-build.yml` build on
+[Dreeam-qwq/Voile:dev/dreeam](https://github.com/Dreeam-qwq/Voile/tree/dev/dreeam).
 Push Voile first and wait for publication before building Obelisk. A missing
 build, invalid tag, incompatible contract or missing asset digest stops the
 build. To inspect the selected commit, URL, size and SHA-256, run

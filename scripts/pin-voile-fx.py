@@ -6,10 +6,11 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
 REPO = "Dreeam-qwq/Voile"
-BRANCH = "dev/fx"
-WORKFLOW = ".github/workflows/fx.yml"
+BRANCH = "dev/dreeam"
+WORKFLOW = ".github/workflows/dev-build.yml"
 
 
 def api(path):
@@ -21,9 +22,10 @@ def api(path):
 
 def latest():
     # Query repository runs: the FX workflow need not exist on the default branch.
+    branch = quote(BRANCH, safe="")
     page = 1
     while True:
-        runs = api(f"actions/runs?branch=dev%2Ffx&status=success&per_page=100&page={page}")["workflow_runs"]
+        runs = api(f"actions/runs?branch={branch}&status=success&per_page=100&page={page}")["workflow_runs"]
         for run in runs:
             if (run["path"] == WORKFLOW and run["head_branch"] == BRANCH
                     and run["event"] in ("push", "workflow_dispatch")

@@ -55,7 +55,7 @@ FX is not an HLS control.
 
 This is separate from the decoder issue above. The FX Wine build at
 `320857e` can reset a null audio client on `IMFStreamSink::Flush`. The
-[Voile dev/fx build](https://github.com/Dreeam-qwq/Voile/tree/dev/fx)
+[Voile dev/dreeam build](https://github.com/Dreeam-qwq/Voile/tree/dev/dreeam)
 applies `dev/camera/wine-mf-sar-flush.patch` (Wine 53b53452 and 37fd158b).
 Build the full FX runtime before updating prefixes. The GStreamer
 build script alone does not replace Wine.

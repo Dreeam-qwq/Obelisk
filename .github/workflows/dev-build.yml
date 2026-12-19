@@ -2,7 +2,7 @@ name: Dev Build
 
 on:
   push:
-    branches: [dev/fx]
+    branches: [dev/dreeam]
   workflow_dispatch:
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Pin the latest successful Dreeam-qwq/Voile dev/fx build
+      - name: Pin the latest successful Dreeam-qwq/Voile dev/dreeam build
         run: |
           mkdir -p build
           python3 scripts/pin-voile-fx.py > build/voile-fx.json
