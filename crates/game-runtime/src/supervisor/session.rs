@@ -933,8 +933,12 @@ async fn run_game<L: Launch>(
         });
     }
     let watching = launch.watch(&host, session);
+    let guard = wine.and_then(crate::wine::guard::Monitor::start);
     let began = Instant::now();
     let status = game.exit().await;
+    if let Some(guard) = guard {
+        guard.stop();
+    }
     let seconds = began.elapsed().as_secs();
     let exit = status.code().unwrap_or(-1);
     drop(input);

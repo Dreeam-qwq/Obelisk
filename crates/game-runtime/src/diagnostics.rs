@@ -240,16 +240,30 @@ fn game_files(home: &Path, game: Game<'_>) -> Vec<PathBuf> {
             played = Some((build, modified));
         }
     }
+    let listing = listing(&game.folder(home));
     if let Some((build, _)) = played {
         let log = game_log(home, game, build);
         let logs = [previous_log(&log), input_log(&log)];
+        // The two newest thread captures the Rosetta Wine guard took of a hang.
+        let dumps = log
+            .file_stem()
+            .map(|stem| format!("{}-threads-", stem.to_string_lossy()))
+            .map(|prefix| {
+                let mut dumps: Vec<_> = listing
+                    .iter()
+                    .filter(|(name, ..)| name.starts_with(&prefix) && name.ends_with(".txt"))
+                    .collect();
+                dumps.sort_by_key(|(.., modified)| std::cmp::Reverse(*modified));
+                dumps.into_iter().take(2).map(|(_, path, _)| path.clone()).collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
         files.extend(
             std::iter::once(log)
                 .chain(logs)
-                .filter(|path| modified(path).is_some()),
+                .filter(|path| modified(path).is_some())
+                .chain(dumps),
         );
     }
-    let listing = listing(&game.folder(home));
     for word in REPORTS {
         let prefix = report_prefix(word, game.id());
         let mut newest: Option<&(String, PathBuf, SystemTime)> = None;
