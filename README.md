@@ -94,7 +94,7 @@ Windows games play too. Obelisk sets everything up for you: no bottles to create
 - **One library.** Every store in one place, with search across all of them, your recently played games and what is installed on this Mac.
 - **No other launcher needed.** Steam, the Epic Games Launcher, GOG Galaxy and the Xbox app do not need to be installed. Obelisk downloads, updates and launches games itself.
 - **Windows games without setup.** Windows versions run through [Voile](https://github.com/Zagrios/voile), Obelisk's Windows runtime, which Obelisk installs and keeps up to date on its own.
-- **Know how a game runs before you play.** A game's page shows the frame rate other players measured on a Mac with your chip.
+- **Know how a game runs before you play.** A game's page shows the compatibility rating other players gave it out of five.
 - **Your saves follow you.** Steam and Epic Cloud saves sync before you play and after you quit.
 - **Your friends are here.** See who is online and what they play, chat with Steam friends, and invite them or join their games.
 - **Made for the Mac.** A native macOS app, made with SwiftUI.
@@ -103,7 +103,7 @@ Windows games play too. Obelisk sets everything up for you: no bottles to create
 
 - A Mac with Apple silicon (M1 or later). Intel Macs are not supported.
 - macOS Tahoe 26.4 or later. (Frame generation requires macOS Golden Gate 27+)
-- Rosetta, for Windows games. If it is missing, Obelisk asks macOS to install it the first time a game needs it.
+- Rosetta, for the default Windows engine and games that use Intel components. If it is missing, Obelisk asks macOS to install it the first time a game needs it.
 - Disk space for your games. The first Windows game also downloads [Voile](https://github.com/Zagrios/voile), a few hundred MB, once.
 
 ## Installation (Obelisk FX)
@@ -140,7 +140,7 @@ Windows games play too. Obelisk sets everything up for you: no bottles to create
 - Each store has its own library with cover art, sorted by last played, name or playtime, and filtered to installed games, games compatible with macOS or games you have already played.
 - **Other** holds the games and applications you add yourself from outside any store, such as osu!: a Mac application, a Windows program, or a Windows installer (`.exe` or `.msi`) that Obelisk runs first in its own Windows environment, before keeping the program it installed. Each one shows its icon until you choose a cover and a banner for it, Obelisk counts its playtime, and Home shows them beside your stores' games.
 - A game's page shows your playtime, when you last played, its size, its achievements, its news on Steam and its details on Epic Games, GOG and Xbox.
-- It also shows the game's **Expected FPS** on your Mac: see [How games run](#how-games-run).
+- See the game's **Compatibility** rating under Play. Learn [how games run](#how-games-run).
 
 ### Downloads and updates
 
@@ -216,6 +216,7 @@ When a game has no Mac version, Obelisk installs its Windows version and runs it
 - Each Windows game gets its own Windows environment. Uninstalling the game deletes it, after its Cloud saves are safe.
 - The software a game needs, such as DirectX or Visual C++, installs by itself before its first launch.
 - Direct3D 10, 11 and 12 games draw with Metal: 64-bit games through Apple's D3DMetal, 32-bit games through DXMT.
+- **Wine macOS ARM** is an experimental engine for macOS 27 or later. When your Voile release includes [Mach9](https://github.com/athei/mach9), you can choose it in a game's Launch Settings to run Windows games without Rosetta. Each engine keeps a separate Windows profile, so local saves may differ when you switch. Xbox games use the other engines.
 - A Windows game's **Launch Settings**, in the gear menu of its page, add arguments to its command line and choose the engine that runs it and what draws its Direct3D: D3DMetal or DXMT. On D3DMetal, ray tracing can be turned off for a game that renders wrongly with it. Metal's performance HUD can show the frame rate over the game. On the Linux engine, a game can render at any share of the Retina screen's pixels, from 1 % to Native: fewer pixels, more FPS, and macOS scales the picture up. DLSS is not supported yet. A **Frame rate limit** saves battery and heat, **Low input delay** queues one frame instead of up to three (Rosetta's DXMT and the Linux engine), and **Scroll speed** sets how far the wheel scrolls. On Rosetta's Wine, **OpenGL (compatibility)** starts DirectX 10 and 11 games neither backend runs, **Classic resolutions** such as 800×600 suit older games, DXMT can upscale through **MetalFX**, and each game starts from its own app bundle so macOS's **Game Mode** applies.
 
 
@@ -247,25 +248,23 @@ If a game runs worse in Obelisk than in another app on the same Mac, [tell us](#
 
 ## How games run
 
-When a game closes, Obelisk sends its frame rate, how it ended and your Mac's chip to [getobelisk.app](https://getobelisk.app) (see [Privacy](#privacy)). Put together, players' sessions show how each game runs on each Apple chip.
+A game's **Compatibility** score is the average of players' ratings from 1 to 5 for that store and build (Windows or Mac). Click **Compatibility** to read individual ratings and comments, newest first. Click a player's configuration to see their launch settings and software versions. [getobelisk.app](https://getobelisk.app/#performance) also shows averages for each Apple chip.
 
-- **In Obelisk**, a game's page shows **Expected FPS**: the median frame rate of the sessions players played on your Mac's chip. When nobody has played the game on your chip yet, it shows the numbers of the nearest weaker chip, and names that chip. Hover over it to see how many sessions it comes from. Click it to open the game on getobelisk.app.
-- **On [getobelisk.app](https://getobelisk.app)**, one table lists every game players ran, the most played first. It has a column per chip, from the M1 to the newest. Each cell shows the median frame rate, and its 1% low on hover: the rate the slowest 1% of frames stay under. The last columns show how often the game crashed and when it was last played.
-- A session counts toward the frame rate once it lasts a minute. Shorter ones are mostly loading screens and menus, so they only count toward crashes. A crash is a game that ends on an error by itself, never one you stopped from Obelisk.
-- Players use different settings and resolutions, so read these numbers as an order of magnitude.
+For an installed Windows game, a green checkmark and **Current profile** identify ratings that match your launch settings. Click **Apply profile** on another rating to compare its settings with yours. Confirm to use them the next time you launch the game. The launch arguments shown in the comparison replace your custom arguments. If no arguments appear in the comparison, yours stay unchanged. Obelisk skips unknown switches and commands such as `-exec` and never imports store or built-in profile arguments.
+
+Obelisk asks how well a game ran after your first session and whenever the launch settings or Voile version change. If you last gave the game one star, a change in the Obelisk version also triggers the question after your next session.
+
+Choose a star from 1 (won't start) to 5 (runs perfectly), add an optional comment of up to 400 characters and click **Send**. Selecting one star also offers **SOS** to review and send game logs in a separate bug report. Sending a rating never sends logs. You can dismiss the question and use **Rate** or **Edit rating** in the compatibility list later. Added programs are excluded.
+
+Turn off **Ask for compatibility ratings** in **Settings → Games** to skip these questions. You can still read and send ratings from a game's page.
 
 ## Privacy
 
 Obelisk has no account of its own and does not track what you do in it. It talks to Steam, Epic Games, GOG and Microsoft to sign you in and get your games, to getobelisk.app for [how games run](#how-games-run) and for the bug reports you send, and to GitHub to look for a new version of Obelisk.
 
-- **What Obelisk sends.** When a game closes, one report goes to getobelisk.app:
-  - the game: its store, its ID in that store and its name,
-  - how it ran: how long, how many frames it showed, the median frame rate, the 1% low and the hitches (frames shown more than 100 ms after the previous one),
-  - how it ended: its exit code or signal, and whether you stopped it from Obelisk,
-  - the Mac: its chip, GPU cores, model, memory and macOS version,
-  - the versions of Obelisk and [Voile](https://github.com/Zagrios/voile) it ran with.
-- **What it never sends.** Nothing in a report names you or ties two reports together: no account, no store ID of yours, no device ID. The site's database keeps each report and the time it arrived, not your IP address.
-- **Off by default in Obelisk FX.** **Share game performance** in **Settings → Games** is off by default in Obelisk FX so MetalFX/Frame Generation sessions do not skew upstream benchmarks. You can opt in if you want to contribute, and Expected FPS still displays either way.
+- **Compatibility ratings.** Closing a game sends nothing to getobelisk.app. Choosing **Send** publishes the rating, optional comment, game name, store and game ID, build platform, Mac chip, macOS, Obelisk and Voile versions, and the launch settings used by the game. This includes filtered profile and custom arguments. Obelisk excludes storefront arguments and environment variables. The filter can miss sensitive data. Check the preview and comment for personal details before sending.
+- **Editing a rating.** Obelisk keeps the last configuration and your submitted review locally. A random key specific to that game, store and build lets this copy of Obelisk replace your vote. The service stores a hash of the key.
+- **Reading ratings.** Obelisk automatically fetches one table for all games at most once an hour. If the request fails, you can retry it from the ratings list. The request does not name the games in your library. Opening the list for a rated game requests its reviews by store, game ID and build. Obelisk reuses the most recent list for five minutes.
 - **Bug reports.** In Obelisk FX, **SOS** on a game's page and **I found a bug** in **Settings → Help** open a pre-filled GitHub issue form directly on [SpecialOperations/Obelisk](https://github.com/SpecialOperations/Obelisk/issues) — nothing is uploaded to upstream `getobelisk.app` or upstream Discord. You can click **Show in Finder** to inspect and attach logs manually.
 
 ## Known limitations
@@ -313,13 +312,13 @@ Closing Obelisk's window keeps the game running, and Obelisk stays in the menu b
 <details>
 <summary><b>Will a game run well on my Mac?</b></summary>
 <br>
-Look at its <b>Expected FPS</b> on its page in Obelisk, or find it in the table on <a href="https://getobelisk.app">getobelisk.app</a>. If nobody has played it yet, play it once: your session fills in the table for the next players.
+Check the <b>Compatibility</b> rating on its page in Obelisk, or look up ratings for your Mac’s chip on <a href="https://getobelisk.app/#performance">getobelisk.app</a>.
 </details>
 
 <details>
 <summary><b>Does Obelisk collect data about me?</b></summary>
 <br>
-Not about you. When a game closes, Obelisk sends how the game ran and which Mac it ran on, with nothing that identifies you, and you can turn that off. See <a href="#privacy">Privacy</a>.
+Compatibility ratings and bug reports are optional. Obelisk only submits them when you choose Send. See <a href="#privacy">Privacy</a>.
 </details>
 
 <details>

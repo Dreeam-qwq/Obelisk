@@ -123,6 +123,8 @@ pub enum LaunchEngine {
     ProtonExperimental,
     /// GloriousEggroll's Proton-GE (GE-Proton), in voile-lkd's engine.
     ProtonGe,
+    /// Wine for arm64 macOS, with FEX inside it.
+    Arm64,
 }
 
 /// What renders a Windows game's Direct3D.
@@ -209,6 +211,7 @@ impl From<View> for LaunchSettings {
             engines: ENGINES
                 .iter()
                 .zip(view.default_graphics)
+                .filter(|(offer, _)| offer.engine != Engine::Arm64 || view.arm64_available)
                 .map(|(offer, default)| engine_offer(offer, default))
                 .collect(),
         }
@@ -335,6 +338,7 @@ impl From<Engine> for LaunchEngine {
             Engine::Linux => Self::Linux,
             Engine::ProtonExperimental => Self::ProtonExperimental,
             Engine::ProtonGe => Self::ProtonGe,
+            Engine::Arm64 => Self::Arm64,
         }
     }
 }
@@ -346,6 +350,7 @@ impl From<LaunchEngine> for Engine {
             LaunchEngine::Linux => Self::Linux,
             LaunchEngine::ProtonExperimental => Self::ProtonExperimental,
             LaunchEngine::ProtonGe => Self::ProtonGe,
+            LaunchEngine::Arm64 => Self::Arm64,
         }
     }
 }
@@ -375,7 +380,7 @@ mod tests {
 
     #[test]
     fn a_game_s_settings_cross_with_every_engine_s_offer_and_default_backend() {
-        let view = launch_settings::of(
+        let mut view = launch_settings::of(
             std::path::Path::new("/nowhere"),
             profile::Game::Steam { app_id: 42 },
             game_runtime::wine::Install::new(std::path::Path::new("/nowhere")),
@@ -383,6 +388,8 @@ mod tests {
             None,
         );
 
+        assert_eq!(LaunchSettings::from(view.clone()).engines.len(), 4);
+        view.arm64_available = true;
         let settings = LaunchSettings::from(view);
 
         assert_eq!(settings.engine, LaunchEngine::Rosetta);
@@ -419,6 +426,11 @@ mod tests {
                     LaunchTranslator::Fex,
                     LaunchGraphics::Dxmt
                 ),
+                (
+                    LaunchEngine::Arm64,
+                    LaunchTranslator::Fex,
+                    LaunchGraphics::Dxmt
+                ),
             ]
         );
         assert_eq!(
@@ -433,7 +445,7 @@ mod tests {
             .iter()
             .map(|offer| offer.lowest_render_percent)
             .collect();
-        assert_eq!(lowest, [None, Some(1), Some(1), Some(1)]);
+        assert_eq!(lowest, [None, Some(1), Some(1), Some(1), None]);
     }
 
     /// The settings `choices` give a game without a profile, kept in an

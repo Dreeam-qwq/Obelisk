@@ -64,6 +64,8 @@ pub fn launch_custom_executable(
         LaunchEngine::Linux => Engine::Linux,
         LaunchEngine::ProtonExperimental => Engine::ProtonExperimental,
         LaunchEngine::ProtonGe => Engine::ProtonGe,
+        // Custom games have no Mach9 launch path; they use Rosetta's Wine.
+        LaunchEngine::Arm64 => Engine::Rosetta,
     };
     let graphics = match config.graphics {
         LaunchGraphics::D3dMetal => Graphics::D3DMetal,
@@ -157,6 +159,7 @@ pub fn recommended_engine_backend(executable_path: String) -> LaunchEngine {
         Engine::Linux => LaunchEngine::Linux,
         Engine::ProtonExperimental => LaunchEngine::ProtonExperimental,
         Engine::ProtonGe => LaunchEngine::ProtonGe,
+        Engine::Arm64 => LaunchEngine::Arm64,
     }
 }
 

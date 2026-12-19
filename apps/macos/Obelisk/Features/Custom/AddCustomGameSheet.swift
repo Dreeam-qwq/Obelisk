@@ -667,6 +667,7 @@ struct AddCustomGameSheet: View {
         case .linux: L10n.string("ui.custom.engine_linux")
         case .protonExperimental: L10n.string("ui.custom.engine_proton_experimental")
         case .protonGe: L10n.string("ui.custom.engine_proton_ge")
+        case .arm64: L10n.string("ui.launch_settings.engine.arm64")
         }
     }
 

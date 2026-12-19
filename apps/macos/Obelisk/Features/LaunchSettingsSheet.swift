@@ -231,7 +231,9 @@ struct LaunchSettingsSheet: View {
                         }
                     }
                     ObeliskCard { cameraRow(settings) }
-                    ObeliskCard { scrollPercentRow(settings) }
+                    if settings.engine != .arm64 {
+                        ObeliskCard { scrollPercentRow(settings) }
+                    }
                     SheetSection(title: L10n.string("ui.launch_settings.cpu")) {
                         ObeliskCard { translatorRow }
                     }
@@ -416,7 +418,7 @@ struct LaunchSettingsSheet: View {
                 return offersProtonExperimental || settings.engine == .protonExperimental
             case .protonGe:
                 return offersProtonGe || settings.engine == .protonGe
-            case .rosetta, .linux:
+            case .rosetta, .linux, .arm64:
                 return true
             }
         }
@@ -644,6 +646,7 @@ struct LaunchSettingsSheet: View {
         case .linux: L10n.string("ui.launch_settings.engine.linux")
         case .protonExperimental: L10n.string("ui.launch_settings.engine.proton_experimental")
         case .protonGe: L10n.string("ui.launch_settings.engine.proton_ge")
+        case .arm64: L10n.string("ui.launch_settings.engine.arm64")
         }
     }
 
@@ -653,6 +656,7 @@ struct LaunchSettingsSheet: View {
         case .linux: L10n.string("ui.launch_settings.engine.linux_detail")
         case .protonExperimental: L10n.string("ui.launch_settings.engine.proton_experimental_detail")
         case .protonGe: L10n.string("ui.launch_settings.engine.proton_ge_detail")
+        case .arm64: L10n.string("ui.launch_settings.engine.arm64_detail")
         }
     }
 

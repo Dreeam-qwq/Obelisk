@@ -29,7 +29,7 @@ struct GameDetailPage<Model: LibraryStorefront, HeroArtwork: View, Cover: View, 
     @Environment(\.storefrontBar) private var bar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(PerformanceEstimates.self) private var estimates: PerformanceEstimates?
+    @Environment(CompatibilityRatings.self) private var ratings: CompatibilityRatings?
     @Environment(AppModel.self) private var appModel: AppModel?
 
     /// The artwork's height below the bar it reaches under, as a library hero's.
@@ -99,7 +99,7 @@ struct GameDetailPage<Model: LibraryStorefront, HeroArtwork: View, Cover: View, 
         .ignoresSafeArea(.container, edges: .top)
         .onAppear {
             appeared = true
-            estimates?.refresh()
+            ratings?.refresh()
         }
         .sheet(isPresented: $achievements.isPresented) {
             GameAchievementsView(model: achievements, gameName: name, retry: model.reloadAchievements)
@@ -326,6 +326,14 @@ struct GameDetailPage<Model: LibraryStorefront, HeroArtwork: View, Cover: View, 
         gameNote(storefront: Model.Store.storefront, id: Model.Store.name(game.id), language: L10n.languageCode)
     }
 
+    private var compatibility: GameCompatibilityButton? {
+        guard let ratings, let id = Model.Store.storeGameID(game.id),
+              let selection = installations.shownSelection() else { return nil }
+        let ratedGame = RatedGame(store: Model.Store.storefront, id: id, platform: selection.platform)
+        return GameCompatibilityButton(game: ratedGame, name: name, ratings: ratings,
+                                       installation: installations.ratingInstallation(for: game.id))
+    }
+
     private var metrics: GameMetrics {
         GameMetrics(
             isInstalled: installations.selectedReceipt != nil,
@@ -336,7 +344,7 @@ struct GameDetailPage<Model: LibraryStorefront, HeroArtwork: View, Cover: View, 
                 CloudIndicatorButton(presentation: $0, canSync: installations.canSyncCloud, sync: model.syncCloud)
             },
             achievements: model.achievements,
-            estimate: Model.Store.storeGameID(game.id).flatMap { estimates?.estimate(store: Model.Store.storefront, id: $0) }
+            compatibility: compatibility
         )
     }
 

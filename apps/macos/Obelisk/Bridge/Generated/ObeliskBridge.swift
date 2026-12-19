@@ -6630,6 +6630,11 @@ public struct CloudIndicator: Equatable, Hashable {
      * Last Cloud sync, in Unix seconds.
      */
     public var syncedAt: UInt64?
+    /**
+     * Last upload confirmed by remote readback, in Unix seconds.
+     */
+    public var uploadedAt: UInt64?
+    public var failureKey: String?
     public var pendingUpload: Bool
     public var installationRemoved: Bool
 
@@ -6638,10 +6643,15 @@ public struct CloudIndicator: Equatable, Hashable {
     public init(state: CloudSavedState, gameSession: Bool, 
         /**
          * Last Cloud sync, in Unix seconds.
-         */syncedAt: UInt64?, pendingUpload: Bool, installationRemoved: Bool) {
+         */syncedAt: UInt64?, 
+        /**
+         * Last upload confirmed by remote readback, in Unix seconds.
+         */uploadedAt: UInt64?, failureKey: String?, pendingUpload: Bool, installationRemoved: Bool) {
         self.state = state
         self.gameSession = gameSession
         self.syncedAt = syncedAt
+        self.uploadedAt = uploadedAt
+        self.failureKey = failureKey
         self.pendingUpload = pendingUpload
         self.installationRemoved = installationRemoved
     }
@@ -6665,6 +6675,8 @@ public struct FfiConverterTypeCloudIndicator: FfiConverterRustBuffer {
                 state: FfiConverterTypeCloudSavedState.read(from: &buf), 
                 gameSession: FfiConverterBool.read(from: &buf), 
                 syncedAt: FfiConverterOptionUInt64.read(from: &buf), 
+                uploadedAt: FfiConverterOptionUInt64.read(from: &buf), 
+                failureKey: FfiConverterOptionString.read(from: &buf), 
                 pendingUpload: FfiConverterBool.read(from: &buf), 
                 installationRemoved: FfiConverterBool.read(from: &buf)
         )
@@ -6674,6 +6686,8 @@ public struct FfiConverterTypeCloudIndicator: FfiConverterRustBuffer {
         FfiConverterTypeCloudSavedState.write(value.state, into: &buf)
         FfiConverterBool.write(value.gameSession, into: &buf)
         FfiConverterOptionUInt64.write(value.syncedAt, into: &buf)
+        FfiConverterOptionUInt64.write(value.uploadedAt, into: &buf)
+        FfiConverterOptionString.write(value.failureKey, into: &buf)
         FfiConverterBool.write(value.pendingUpload, into: &buf)
         FfiConverterBool.write(value.installationRemoved, into: &buf)
     }
@@ -7692,48 +7706,22 @@ public func FfiConverterTypeGamePastBuild_lower(_ value: GamePastBuild) -> RustB
 
 
 /**
- * What a session's game did once it ran, for the player's performance
- * reports. Frame rates are absent when Metal reported no frame.
+ * The launch configuration a player can rate after the game exits.
+ * A native game has no engine or graphics backend.
  */
 public struct GamePlayed: Equatable, Hashable {
-    public var seconds: UInt64
-    public var frames: UInt64
-    public var medianFps: Double?
-    public var low1pctFps: Double?
-    public var hitches: UInt64
-    public var exitCode: Int32?
-    public var exitSignal: Int32?
-    public var endedByObelisk: Bool
-    /**
-     * `rosetta` or `linux` for a Windows game, absent for a Mac one.
-     */
-    public var engine: String?
-    /**
-     * `dxmt` or `d3dmetal` for a Windows game, absent for a Mac one.
-     */
-    public var graphics: String?
+    public var launchOptions: LaunchChoices
     public var voile: String?
+    public var profileArguments: [String]
+    public var customArguments: [String]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(seconds: UInt64, frames: UInt64, medianFps: Double?, low1pctFps: Double?, hitches: UInt64, exitCode: Int32?, exitSignal: Int32?, endedByObelisk: Bool, 
-        /**
-         * `rosetta` or `linux` for a Windows game, absent for a Mac one.
-         */engine: String?, 
-        /**
-         * `dxmt` or `d3dmetal` for a Windows game, absent for a Mac one.
-         */graphics: String?, voile: String?) {
-        self.seconds = seconds
-        self.frames = frames
-        self.medianFps = medianFps
-        self.low1pctFps = low1pctFps
-        self.hitches = hitches
-        self.exitCode = exitCode
-        self.exitSignal = exitSignal
-        self.endedByObelisk = endedByObelisk
-        self.engine = engine
-        self.graphics = graphics
+    public init(launchOptions: LaunchChoices, voile: String?, profileArguments: [String] = [], customArguments: [String] = []) {
+        self.launchOptions = launchOptions
         self.voile = voile
+        self.profileArguments = profileArguments
+        self.customArguments = customArguments
     }
 
     
@@ -7752,32 +7740,18 @@ public struct FfiConverterTypeGamePlayed: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GamePlayed {
         return
             try GamePlayed(
-                seconds: FfiConverterUInt64.read(from: &buf), 
-                frames: FfiConverterUInt64.read(from: &buf), 
-                medianFps: FfiConverterOptionDouble.read(from: &buf), 
-                low1pctFps: FfiConverterOptionDouble.read(from: &buf), 
-                hitches: FfiConverterUInt64.read(from: &buf), 
-                exitCode: FfiConverterOptionInt32.read(from: &buf), 
-                exitSignal: FfiConverterOptionInt32.read(from: &buf), 
-                endedByObelisk: FfiConverterBool.read(from: &buf), 
-                engine: FfiConverterOptionString.read(from: &buf), 
-                graphics: FfiConverterOptionString.read(from: &buf), 
-                voile: FfiConverterOptionString.read(from: &buf)
+                launchOptions: FfiConverterTypeLaunchChoices.read(from: &buf), 
+                voile: FfiConverterOptionString.read(from: &buf), 
+                profileArguments: FfiConverterSequenceString.read(from: &buf), 
+                customArguments: FfiConverterSequenceString.read(from: &buf)
         )
     }
 
     public static func write(_ value: GamePlayed, into buf: inout [UInt8]) {
-        FfiConverterUInt64.write(value.seconds, into: &buf)
-        FfiConverterUInt64.write(value.frames, into: &buf)
-        FfiConverterOptionDouble.write(value.medianFps, into: &buf)
-        FfiConverterOptionDouble.write(value.low1pctFps, into: &buf)
-        FfiConverterUInt64.write(value.hitches, into: &buf)
-        FfiConverterOptionInt32.write(value.exitCode, into: &buf)
-        FfiConverterOptionInt32.write(value.exitSignal, into: &buf)
-        FfiConverterBool.write(value.endedByObelisk, into: &buf)
-        FfiConverterOptionString.write(value.engine, into: &buf)
-        FfiConverterOptionString.write(value.graphics, into: &buf)
+        FfiConverterTypeLaunchChoices.write(value.launchOptions, into: &buf)
         FfiConverterOptionString.write(value.voile, into: &buf)
+        FfiConverterSequenceString.write(value.profileArguments, into: &buf)
+        FfiConverterSequenceString.write(value.customArguments, into: &buf)
     }
 }
 
@@ -14789,6 +14763,10 @@ public enum LaunchEngine: Equatable, Hashable {
      * GloriousEggroll's Proton-GE (GE-Proton), in voile-lkd's engine.
      */
     case protonGe
+    /**
+     * Wine for arm64 macOS, with FEX inside it.
+     */
+    case arm64
 
 
 
@@ -14818,6 +14796,8 @@ public struct FfiConverterTypeLaunchEngine: FfiConverterRustBuffer {
         
         case 4: return .protonGe
         
+        case 5: return .arm64
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -14840,6 +14820,10 @@ public struct FfiConverterTypeLaunchEngine: FfiConverterRustBuffer {
         
         case .protonGe:
             writeInt(&buf, Int32(4))
+        
+        
+        case .arm64:
+            writeInt(&buf, Int32(5))
         
         }
     }
@@ -17076,30 +17060,6 @@ fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterUInt32.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-fileprivate struct FfiConverterOptionInt32: FfiConverterRustBuffer {
-    typealias SwiftType = Int32?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterInt32.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterInt32.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }

@@ -77,6 +77,14 @@ struct Section {
 }
 
 impl Program {
+    /// Only select optional replacements fully installed under the game's root.
+    /// Reject redirected paths and partially downloaded file-backed sections.
+    pub(crate) fn installed(root: &Path, relative: &Path) -> Option<Self> {
+        let file = obelisk_core::install::checked_file_path(root, relative).ok()?;
+        let program = Self::open(&file)?;
+        program.has_complete_sections().then_some(program)
+    }
+
     /// The program at `path`, when it is a Windows program.
     pub(crate) fn open(path: &Path) -> Option<Self> {
         let file = File::open(path).ok()?;
@@ -131,6 +139,18 @@ impl Program {
             directories,
             sections,
         })
+    }
+
+    /// A truncated library can still have intact headers. Check every
+    /// file-backed section without having to read its contents.
+    pub(crate) fn has_complete_sections(&self) -> bool {
+        let Ok(metadata) = self.file.metadata() else {
+            return false;
+        };
+        self.sections.iter().any(|s| s.stored != 0)
+            && self.sections.iter().all(|s| {
+                s.stored == 0 || u64::from(s.offset) + u64::from(s.stored) <= metadata.len()
+            })
     }
 
     /// The processor its code is for.

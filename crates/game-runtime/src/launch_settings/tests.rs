@@ -112,6 +112,75 @@ fn publisher(executable: &str, arguments: &[&str]) -> LaunchTarget {
 }
 
 #[test]
+fn renderer_defaults_yield_to_the_store_and_the_player_without_dropping_other_options() {
+    let launch = |app_id, store: &[&str], custom: &str| {
+        let choices = Choices {
+            arguments: Some(custom.into()),
+            ..Choices::default()
+        };
+        chosen(Game::Steam { app_id }, choices)
+            .settings
+            .started(nowhere(), &publisher("/game/game.exe", store))
+            .arguments
+    };
+    assert_eq!(launch(227300, &[], ""), ["-rdevice", "dx11", "-64bit"]);
+    assert_eq!(
+        launch(227300, &["-rdevice", "gl"], "-foo"),
+        ["-rdevice", "gl", "-foo"]
+    );
+    assert_eq!(launch(227300, &["-safe"], ""), ["-safe"]);
+    assert_eq!(
+        launch(916440, &["-uplay_steam_mode"], ""),
+        ["-uplay_steam_mode", "/devicetype", "DX12"]
+    );
+    assert_eq!(
+        launch(916440, &[], "/DeviceType DX11"),
+        ["/DeviceType", "DX11"]
+    );
+    assert_eq!(launch(3450310, &["-dx12"], ""), ["-dx12"]);
+    assert_eq!(
+        launch(3450310, &["-graphic_preset=low"], ""),
+        ["-graphic_preset=low", "-dx12"]
+    );
+    for app_id in [1631270, 2634950] {
+        assert_eq!(launch(app_id, &[], ""), ["-dx11"]);
+        assert_eq!(launch(app_id, &[], "-DX12 -log"), ["-DX12", "-log"]);
+        assert_eq!(launch(app_id, &["-d3d11"], ""), ["-d3d11"]);
+        assert_eq!(launch(app_id, &[], "-dx12debug"), ["-dx11", "-dx12debug"]);
+    }
+}
+
+#[test]
+fn only_the_larian_launcher_can_give_way_to_an_installed_direct3d_build() {
+    let directory = tempfile::tempdir().unwrap();
+    let install = directory.path().canonicalize().unwrap();
+    let settings = chosen(Game::Steam { app_id: 1086940 }, Choices::default()).settings;
+    let launch = |path: &str| publisher(install.join(path).to_str().unwrap(), &["two words"]);
+    let publisher = launch("Launcher/LariLauncher.exe");
+    let alternative = install.join("bin/bg3_dx11.exe");
+    fs::create_dir(install.join("bin")).unwrap();
+    assert_eq!(settings.started(&install, &publisher), publisher);
+    fs::write(&alternative, b"unfinished").unwrap();
+    assert_eq!(settings.started(&install, &publisher), publisher);
+    let other = launch("bin/bg3.exe");
+    fs::write(
+        &other.executable,
+        crate::pe::tests::Fixture::default().bytes(),
+    )
+    .unwrap();
+    std::os::unix::fs::symlink(&other.executable, install.join("bin/link.exe")).unwrap();
+    fs::rename(install.join("bin/link.exe"), &alternative).unwrap();
+    assert_eq!(settings.started(&install, &publisher), publisher);
+    fs::remove_file(&alternative).unwrap();
+    fs::copy(&other.executable, &alternative).unwrap();
+    assert_eq!(settings.started(&install, &other), other);
+    assert_eq!(
+        settings.started(&install, &publisher),
+        launch("bin/bg3_dx11.exe")
+    );
+}
+
+#[test]
 fn a_game_without_choices_runs_as_its_profile_says() {
     let directory = tempfile::tempdir().unwrap();
     let library = directory.path();
@@ -389,6 +458,7 @@ fn the_view_shows_each_engine_s_defaults_and_the_player_s_choices() {
             Graphics::D3DMetal,
             Graphics::Dxmt,
             Graphics::Dxmt,
+            Graphics::Dxmt,
         ]
     );
 }
@@ -626,10 +696,20 @@ fn each_engine_has_its_translator_and_each_backend_its_options() {
                 (Engine::Linux | Engine::ProtonExperimental | Engine::ProtonGe, _) => {
                     &[GraphicsOption::LowLatency, GraphicsOption::FrameCap]
                 }
+                (Engine::Arm64, _) => unreachable!("checked below"),
             };
             assert_eq!(options, expected, "{engine:?} {graphics:?}");
         }
     }
+    assert_eq!(offer(Engine::Arm64).translator, Translator::Fex);
+    assert_eq!(
+        offer(Engine::Arm64)
+            .graphics(Graphics::Dxmt)
+            .unwrap()
+            .options,
+        [GraphicsOption::MetalFxSpatial, GraphicsOption::FrameCap]
+    );
+    assert!(offer(Engine::Arm64).graphics(Graphics::D3DMetal).is_none());
 }
 
 #[test]
@@ -985,7 +1065,9 @@ fn the_engine_alone_is_the_launch_settings_engine() {
         );
         let other = match engine_without_choice {
             Engine::Rosetta => Engine::Linux,
-            Engine::Linux | Engine::ProtonExperimental | Engine::ProtonGe => Engine::Rosetta,
+            Engine::Linux | Engine::ProtonExperimental | Engine::ProtonGe | Engine::Arm64 => {
+                Engine::Rosetta
+            }
         };
         let choices = Choices {
             engine: Some(other),
@@ -1291,7 +1373,7 @@ fn a_file_with_the_newer_choices_still_opens_in_an_older_build_with_its_own_choi
         }
     );
     assert_eq!(
-        load(library, Install::new(Path::new("/games/game"))),
+        load(library, OTHER, Install::new(Path::new("/games/game"))),
         choices
     );
 }
@@ -1306,7 +1388,7 @@ fn a_file_of_an_older_build_opens_without_the_newer_choices() {
     );
 
     assert_eq!(
-        load(library, Install::new(Path::new("/games/game"))),
+        load(library, OTHER, Install::new(Path::new("/games/game"))),
         Choices {
             arguments: Some("-windowed".into()),
             engine: Some(Engine::Linux),
@@ -1346,4 +1428,111 @@ fn a_chosen_engine_needs_no_profile() {
         engine(&library, OTHER, Install::new(&install)),
         Engine::Rosetta
     );
+}
+
+#[test]
+fn a_rating_keeps_effective_controls_but_no_free_text() {
+    let settings = Settings {
+        arguments: vec!["-secret".into()],
+        profile_arguments: vec!["-profile".into()],
+        variables: BTreeMap::from([("PRIVATE".into(), "secret".into())]),
+        executable: Some("private.exe".into()),
+        render_percent: 66,
+        frame_cap: Some(60),
+        low_latency: true,
+        ..Settings::default()
+    };
+    let options = settings.rating_options();
+    assert_eq!(options.engine, Some(settings.engine));
+    assert_eq!(options.graphics, Some(settings.graphics));
+    assert_eq!(options.render_percent, Some(66));
+    assert_eq!(options.frame_cap, Some(60));
+    assert!(options.low_latency);
+    assert_eq!(options.arguments, None);
+    let json = serde_json::to_string(&options).unwrap();
+    for private in ["secret", "private.exe", "-profile", "PRIVATE"] {
+        assert!(!json.contains(private));
+    }
+}
+
+#[test]
+fn mach9_is_opt_in_and_xbox_keeps_an_engine_with_its_runtime() {
+    let pick = Choices {
+        engine: Some(Engine::Arm64),
+        ..Choices::default()
+    };
+    let view = chosen(OTHER, pick.clone());
+    assert!(!view.arm64_available, "no Mach9 installed in this library");
+    assert_eq!(view.settings.engine, Engine::Arm64);
+    assert_eq!(view.settings.graphics, Graphics::Dxmt);
+    assert_eq!(view.default_engine, Engine::Rosetta);
+    let xbox = chosen(Game::Xbox { product_id: "42" }, pick);
+    assert!(!xbox.arm64_available);
+    assert_eq!(xbox.settings.engine, Engine::Rosetta);
+    assert_eq!(xbox.choices.engine, None);
+}
+
+#[test]
+fn ratings_only_preview_filtered_profile_and_player_switches() {
+    let settings = Settings {
+        arguments: crate::wine::command_line(
+            r#"-customFix -token -hidden -password=secret -connect 10.1.2.3 -mod "/Users/name/file" -ResX=1920 -windowed -novid"#,
+        ),
+        profile_arguments: crate::wine::command_line("-dxlevel 95 -language=FRA --in-process-gpu"),
+        ..Settings::default()
+    };
+    let target = publisher("Game.exe", &["-dx12", "-AUTH_PASSWORD=private"]);
+    let launched = settings.started(Path::new("/game"), &target);
+    assert!(launched.arguments.starts_with(&target.arguments));
+    assert_eq!(
+        settings.rating_profile_arguments(),
+        ["-dxlevel", "95", "--in-process-gpu"]
+    );
+    assert_eq!(
+        settings.rating_custom_arguments(),
+        ["-customFix", "-ResX=1920", "-windowed", "-novid"]
+    );
+}
+
+#[test]
+fn ratings_accept_game_specific_arguments_without_a_list_of_known_switches() {
+    let args = crate::wine::command_line(
+        r#"-NoKeyboard -customFix=enabled -quality ultra -mod "My Mod" +fps_max 120 -bias -0.75 -language=FRA"#,
+    );
+    assert_eq!(rating_arguments(&args), args);
+    let long = args.iter().cycle().take(200).cloned().collect::<Vec<_>>();
+    assert_eq!(rating_arguments(&long), long);
+}
+
+#[test]
+fn ratings_remove_private_options_with_their_values_and_keep_other_switches() {
+    for value in [
+        "-AUTH_PASSWORD=private",
+        "-api-key 123",
+        "-apiKey=abc",
+        "-keyfile test.pem",
+        "+connect localhost",
+        "-pwd hunter2",
+        "-server=127.0.0.1",
+        "-name=player",
+        r"-mod C:\Users\player",
+        "-file=/tmp/log",
+        "-url https://example.com",
+        "-dest 192.168.1.1:8080",
+        "-dest 2001:db8::1",
+        "-player hello@example.com",
+        "-token secret",
+        "-token -hidden",
+        "-login first last",
+        "-steam_id 76561199999999999",
+        "-data 13b70f2c-1080-4753-9ba9-a8edef3c90bf7",
+        "-data 1234567890abcdef1234567890abcdef",
+    ] {
+        let line = format!("-dx11 {value} -novid");
+        assert_eq!(
+            rating_arguments(&crate::wine::command_line(&line)),
+            ["-dx11", "-novid"],
+            "{value}"
+        );
+    }
 }

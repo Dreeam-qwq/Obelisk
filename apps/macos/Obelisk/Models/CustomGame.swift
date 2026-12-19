@@ -221,6 +221,7 @@ extension LaunchEngine: Codable {
         case "linux": self = .linux
         case "protonExperimental": self = .protonExperimental
         case "protonGe": self = .protonGe
+        case "arm64": self = .arm64
         default: self = .rosetta
         }
     }
@@ -232,6 +233,7 @@ extension LaunchEngine: Codable {
         case .linux: try container.encode("linux")
         case .protonExperimental: try container.encode("protonExperimental")
         case .protonGe: try container.encode("protonGe")
+        case .arm64: try container.encode("arm64")
         }
     }
 }

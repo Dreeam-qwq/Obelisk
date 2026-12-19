@@ -20,9 +20,12 @@ use std::{
 };
 
 pub(crate) mod linux_engine;
-mod rosetta;
+mod macos;
+mod prerequisites;
 
-/// The user every prefix of CrossOver's Wine names its profile after.
+pub(crate) use macos::process::EpicRelaunch;
+
+/// The Windows account every engine uses for its saves.
 const USER: &str = "crossover";
 /// A command that ends a game is stopped after this long: the Wine server it
 /// talks to may be frozen with the game.
@@ -60,6 +63,9 @@ pub enum Engine {
     /// GloriousEggroll's Proton-GE (GE-Proton) built with Obelisk's Voile
     /// drivers, running natively under voile-lkd.
     ProtonGe,
+    /// A Wine built for arm64 macOS, whose FEX runs only the game's x86 code;
+    /// for the games whose Launch settings name it.
+    Arm64,
 }
 
 /// The graphics backend that renders a Windows game's Direct3D 10 to 12
@@ -325,8 +331,8 @@ impl Config {
 
 /// One engine's side of a Windows game: where it keeps an installation's
 /// prefix and its runtime, how it readies the prefix and starts the game
-/// there, and how what runs there ends. Rosetta's Wine and the Linux engine
-/// are its two adapters; `Engine::adapter` picks one.
+/// there, and how what runs there ends. The two macOS engines share an
+/// adapter. The Linux engine supplies its own.
 trait Adapter {
     /// What the engine is, whatever the game.
     fn facts(&self) -> &'static Facts;
@@ -490,10 +496,11 @@ impl Engine {
     /// The adapter that runs this engine's games.
     fn adapter(self) -> &'static dyn Adapter {
         match self {
-            Self::Rosetta => &rosetta::RosettaWine,
+            Self::Rosetta => &macos::MacWine::Rosetta,
             Self::Linux => &linux_engine::LinuxEngine,
             Self::ProtonExperimental => &linux_engine::ProtonExperimentalEngine,
             Self::ProtonGe => &linux_engine::ProtonGeEngine,
+            Self::Arm64 => &macos::MacWine::Arm64,
         }
     }
 
@@ -501,6 +508,14 @@ impl Engine {
     /// `install`, among `prefixes`.
     pub(crate) fn prefix(self, prefixes: &Path, install: Install<'_>) -> Result<PathBuf, Error> {
         self.adapter().prefix(&prefix(prefixes, install)?)
+    }
+
+    /// The optional Mach9 engine runs only where Voile supplies it.
+    pub(crate) fn arm64_available(library: &Path) -> bool {
+        Self::Arm64
+            .adapter()
+            .runtime(&crate::Locations::voile(library))
+            .is_some()
     }
 
     /// The names Obelisk sets in this engine's Wine.
@@ -953,6 +968,13 @@ impl Installation {
         self.minimum_voile
     }
 
+    pub(crate) fn requirement(&self) -> crate::voile::Requirement {
+        crate::voile::Requirement {
+            engine: self.settings.engine,
+            minimum: self.minimum_voile(),
+        }
+    }
+
     /// The Windows machine the installation runs in.
     pub fn prefix(&self) -> &Path {
         &self.prefix
@@ -975,8 +997,8 @@ impl Installation {
         target: &LaunchTarget,
         storefront: &S,
     ) -> Result<Config, Error> {
-        let config = self.runtime(locations)?;
-        let target = self.settings.started(&self.install, target);
+        let mut config = self.runtime(locations)?;
+        let target = config.settings.prepare(&self.install, target);
         prepare(&config, locations, &self.install, &target, storefront)?;
         Ok(config)
     }
@@ -993,10 +1015,8 @@ impl Installation {
     }
 }
 
-/// Forgets the prerequisites `forget` picks among those the Rosetta prefix of
-/// the Windows installation `install` ran: they run again at the next
-/// launch. Only Rosetta's Wine runs prerequisites, and an installation that
-/// can have no prefix ran none.
+/// After a move, rerun path-dependent prerequisites in both macOS prefixes.
+/// The Linux engine mounts the installation at the same path.
 pub(crate) fn forget_prerequisites(
     locations: &crate::Locations,
     install: Install<'_>,
@@ -1005,13 +1025,13 @@ pub(crate) fn forget_prerequisites(
     let Ok(rosetta) = prefix(&locations.wine_prefixes, install) else {
         return Ok(());
     };
-    rosetta::forget_prerequisites(&rosetta, forget)
+    prerequisites::forget(&rosetta, &forget)?;
+    prerequisites::forget(&macos::arm_prefix(&rosetta)?, forget)
 }
 
 /// Deletes the prefixes of the uninstalled Windows installation `install`,
-/// as Steam deletes a Proton prefix, and its launch settings. Both engines'
-/// go, whichever ran the game last: an earlier launch may have made the
-/// other's before the game moved. A missing prefix is already gone; a link in
+/// as Steam deletes a Proton prefix, and its launch settings. All engines'
+/// prefixes go, whichever ran the game last. A missing prefix is already gone; a link in
 /// its place is never followed. None when it can have no prefix.
 pub(crate) fn remove(
     locations: &crate::Locations,
@@ -1021,7 +1041,7 @@ pub(crate) fn remove(
     Some(remove_prefixes(locations, install, &rosetta))
 }
 
-/// Deletes both engines' prefixes of the installation `install`, whose
+/// Deletes every engine's prefix of the installation `install`, whose
 /// Rosetta prefix is `rosetta`, then its launch settings.
 fn remove_prefixes(
     locations: &crate::Locations,
@@ -1033,6 +1053,7 @@ fn remove_prefixes(
         Engine::Linux,
         Engine::ProtonExperimental,
         Engine::ProtonGe,
+        Engine::Arm64,
         Engine::Rosetta,
     ] {
         let adapter = engine.adapter();

@@ -84,7 +84,7 @@ struct SettingsView: View {
                             ObeliskCardDivider()
                             overlay
                             ObeliskCardDivider()
-                            sharePerformance
+                            ratingPrompts
                             ObeliskCardDivider()
                             protonExperimental
                             ObeliskCardDivider()
@@ -269,17 +269,17 @@ struct SettingsView: View {
             : DownloadFormatting.speed(Double(downloads.speedLimit), in: downloads.speedUnit)
     }
 
-    private var sharePerformance: some View {
-        ObeliskRow(title: L10n.string("ui.settings.share_performance")) {
-            SymbolTile(name: "chart.bar.fill", colors: TileColors.violet)
+    private var ratingPrompts: some View {
+        ObeliskRow(title: L10n.string("ui.settings.rating_prompts")) {
+            SymbolTile(name: "star.fill", colors: TileColors.gold)
         } detail: {
-            Text(L10n.string("ui.settings.share_performance_description"))
+            Text(L10n.string("ui.settings.rating_prompts_description"))
         } accessory: {
-            Toggle(L10n.string("ui.settings.share_performance"), isOn: $model.sharesGamePerformance)
+            Toggle(L10n.string("ui.settings.rating_prompts"), isOn: Bindable(model.ratings).promptsEnabled)
                 .toggleStyle(.switch)
                 .labelsHidden()
                 .pointerCursor()
-                .accessibilityIdentifier("settings-share-performance")
+                .accessibilityIdentifier("settings-rating-prompts")
         }
     }
 
