@@ -202,6 +202,8 @@ impl Settings {
             performance_hud: self.performance_hud,
             game_mode: Some(self.game_mode),
             frame_cap: self.frame_cap,
+            // Only include controls supported by ratings, never local device preferences.
+            ..Choices::default()
         }
     }
 
@@ -689,6 +691,8 @@ pub const ENGINES: [EngineOffer; 5] = [
             options: &[GraphicsOption::MetalFxSpatial, GraphicsOption::FrameCap],
         }],
         lowest_render_percent: None,
+        metalfx: false,
+        voice_processing: false,
         game_mode: false,
         compatibility: false,
         emulate_modes: false,

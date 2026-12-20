@@ -284,7 +284,7 @@ fn camera_target(config: &wine::Config, directory: &Path) -> Target {
             title: "Game",
         },
         &wine::tests::target(&exe, &[]),
-        HashMap::new(),
+        Default::default(),
         None,
     )
     .unwrap()

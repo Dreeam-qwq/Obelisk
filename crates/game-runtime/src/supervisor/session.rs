@@ -3,7 +3,7 @@
 //! handoff until the game has really exited and its Cloud saves are settled.
 //! A storefront supplies its `Launch`; the order of the steps is the core's.
 use super::{
-    Command, Error, FailureReason, Identity, OwnerLock, Phase, Played, Provider, Record,
+    CameraOffer, Command, Error, FailureReason, Identity, OwnerLock, Phase, Played, Provider, Record,
     RosettaRequest, SessionAlive, StartingGame, Target, architecture::Architecture, exec, journal,
     ownership, quit, storage,
 };
@@ -819,7 +819,8 @@ async fn run_game<L: Launch>(
         break target;
     };
     session.check()?;
-    if let Some(config) = session.wine.get().and_then(Option::as_ref)
+    let wine = session.wine.as_ref();
+    if let Some(config) = wine
         && let Some(key) = &config.settings.camera_key
     {
         session.offer_camera(config, key, &mut target).await?;
@@ -828,7 +829,6 @@ async fn run_game<L: Launch>(
     let mut prepared = launch
         .prepare_host(session, &target, cloud.as_ref())
         .await?;
-    let wine = session.wine.as_ref();
     // A game in Wine for macOS reads the Mac's gamepads through the input
     // service while it runs.
     let input = wine

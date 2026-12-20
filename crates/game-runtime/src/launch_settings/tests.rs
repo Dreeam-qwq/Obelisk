@@ -705,6 +705,8 @@ fn each_engine_has_its_translator_and_each_backend_its_options() {
         }
     }
     assert_eq!(offer(Engine::Arm64).translator, Translator::Fex);
+    assert!(!offer(Engine::Arm64).metalfx);
+    assert!(!offer(Engine::Arm64).voice_processing);
     assert_eq!(
         offer(Engine::Arm64)
             .graphics(Graphics::Dxmt)
@@ -1441,6 +1443,7 @@ fn a_rating_keeps_effective_controls_but_no_free_text() {
         profile_arguments: vec!["-profile".into()],
         variables: BTreeMap::from([("PRIVATE".into(), "secret".into())]),
         executable: Some("private.exe".into()),
+        camera_key: Some("ab".repeat(32)),
         render_percent: 66,
         frame_cap: Some(60),
         low_latency: true,
@@ -1453,6 +1456,7 @@ fn a_rating_keeps_effective_controls_but_no_free_text() {
     assert_eq!(options.frame_cap, Some(60));
     assert!(options.low_latency);
     assert_eq!(options.arguments, None);
+    assert_eq!(options.camera_key, None);
     let json = serde_json::to_string(&options).unwrap();
     for private in ["secret", "private.exe", "-profile", "PRIVATE"] {
         assert!(!json.contains(private));
