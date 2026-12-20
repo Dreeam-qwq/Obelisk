@@ -30,8 +30,8 @@ jobs:
           VOILE_TOKEN: ${{ secrets.VOILE_READ_TOKEN || github.token }}
         run: |
           mkdir -p build
-          python3 scripts/pin-voile-fx.py > build/voile-fx.json
-          cat build/voile-fx.json
+          python3 scripts/pin-voile-dev.py > build/voile-dev.json
+          cat build/voile-dev.json
       - name: Prepare Apple silicon and Intel targets
         run: |
           xcodebuild -version
@@ -50,16 +50,16 @@ jobs:
         run: cargo test --locked -p game-runtime -p obelisk-bridge --lib
       - name: Test the pinned runtime independently of the upstream feed fixtures
         run: |
-          OBELISK_FX_VOILE_PIN="$(cat build/voile-fx.json)" cargo test --locked -p game-runtime --lib pinned_fx_runtime -- --ignored
+          OBELISK_VOILE_PIN="$(cat build/voile-dev.json)" cargo test --locked -p game-runtime --lib pinned_dev_runtime -- --ignored
       - name: Build and verify ad-hoc Debug app
         run: bash scripts/dev-build.sh
       - name: Test camera consent with synthetic devices only
         run: bash scripts/camera-lab/test-control.sh "$PWD/target/aarch64-apple-darwin/debug"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Obelisk-FX-Dev-arm64-${{ github.sha }}
+          name: Obelisk-Dreeam-Dev-arm64-${{ github.sha }}
           path: |
-            build/dev/Obelisk-FX-Dev.zip
+            build/dev/Obelisk-Dreeam-Dev.zip
             build/dev/SHA256SUMS
           compression-level: 0
           if-no-files-found: error

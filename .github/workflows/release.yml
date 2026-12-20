@@ -87,8 +87,8 @@ jobs:
           VOILE_TOKEN: ${{ secrets.VOILE_READ_TOKEN || github.token }}
         run: |
           mkdir -p build
-          python3 scripts/pin-voile-fx.py > build/voile-fx.json
-          cat build/voile-fx.json
+          python3 scripts/pin-voile-dev.py > build/voile-dev.json
+          cat build/voile-dev.json
 
       - name: Install the Rust targets
         run: |

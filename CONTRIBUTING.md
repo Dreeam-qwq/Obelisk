@@ -59,27 +59,27 @@ This checks the translations, runs `cargo fmt`, Clippy and the Rust tests, runs 
 
 ## Windows games in development
 
-The FX app and Steam helper pin the newest successful `dev-build.yml` build on
+The app and Steam helper pin the newest successful `dev-build.yml` build on
 [Dreeam-qwq/Voile:dev/dreeam](https://github.com/Dreeam-qwq/Voile/tree/dev/dreeam).
-Push Voile first and wait for publication before building Obelisk. A missing
+New builds use `dreeam-<run-id>-<attempt>` tags. Earlier `fx-` tags are accepted
+only for the same successful run and attempt. A missing
 build, invalid tag, incompatible contract or missing asset digest stops the
 build. To inspect the selected commit, URL, size and SHA-256, run
-`python3 scripts/pin-voile-fx.py`.
+`python3 scripts/pin-voile-dev.py`.
 
-CI resolves the pin once into `build/voile-fx.json` with the workflow token.
+CI resolves the pin once into `build/voile-dev.json` with the workflow token.
 If cross-repository reads are restricted, set the optional `VOILE_READ_TOKEN`
 secret with read-only Actions and Contents access to Dreeam-qwq/Voile.
 Local Xcode builds resolve it on each build unless you explicitly keep that
-file. The pin used by both
-binaries is in `build/rust/<configuration>/voile-fx.json`. At installation,
+file. Both binaries use `build/rust/<configuration>/voile-dev.json`. At installation,
 Obelisk checks the archive digest and the manifest's version, contract and
 Voile commit. A Debug build can use `OBELISK_VOILE_ARCHIVE` for a local copy
 of this exact archive.
 
-FX installs live in `<library>/Voile/fx-<sha256>`. They ignore old releases,
+Pinned installs live in `<library>/Voile/fx-<sha256>`. They ignore old releases,
 `Voile/current`, and the automatic FX overlay. Proton variants remain opt-in.
 The signed upstream feed and `crates/game-runtime/voile-release.json` are
-still used by standalone Cargo builds without `OBELISK_FX_VOILE_PIN`.
+still used by standalone Cargo builds without `OBELISK_VOILE_PIN`.
 
 To test Wine macOS ARM on macOS 27 or later, build Mach9 in the Voile checkout with `scripts/build-mach9.sh` after `scripts/build.sh`. The development install and release archive both put the engine in `arm64/`. To exercise the Steam bridge without a Steam account, set `OBELISK_TEST_VOILE` to the absolute path of an extracted release and `OBELISK_TEST_PROBE` to a directory with `x86_64.exe` and `i686.exe` built from Voile's `tests/mach9-steam.c` using the respective llvm-mingw compilers. Run `cargo test -p game-runtime mach9_readies_a_steam_prefix -- --ignored`.
 

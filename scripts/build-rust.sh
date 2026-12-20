@@ -32,14 +32,14 @@ mkdir -p "$GENERATED" "$STAGING" "$LIBRARY_DIR"
 
 # Both the app and its helper must embed the same immutable runtime. CI
 # resolves it once before testing. A local Xcode build resolves it here.
-if [[ -f "$PROJECT_ROOT/build/voile-fx.json" ]]; then
-    OBELISK_FX_VOILE_PIN="$(cat "$PROJECT_ROOT/build/voile-fx.json")"
+if [[ -f "$PROJECT_ROOT/build/voile-dev.json" ]]; then
+    OBELISK_VOILE_PIN="$(cat "$PROJECT_ROOT/build/voile-dev.json")"
 else
-    OBELISK_FX_VOILE_PIN="$(python3 "$PROJECT_ROOT/scripts/pin-voile-fx.py")"
+    OBELISK_VOILE_PIN="$(python3 "$PROJECT_ROOT/scripts/pin-voile-dev.py")"
 fi
-[[ -n "$OBELISK_FX_VOILE_PIN" ]] || exit 1
-export OBELISK_FX_VOILE_PIN
-printf '%s\n' "$OBELISK_FX_VOILE_PIN" > "$LIBRARY_DIR/voile-fx.json"
+[[ -n "$OBELISK_VOILE_PIN" ]] || exit 1
+export OBELISK_VOILE_PIN
+printf '%s\n' "$OBELISK_VOILE_PIN" > "$LIBRARY_DIR/voile-dev.json"
 
 cargo build --locked --manifest-path "$PROJECT_ROOT/Cargo.toml" -p obelisk-bridge --lib \
     --target "$RUST_TARGET" --profile "$PROFILE_NAME"

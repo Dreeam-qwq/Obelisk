@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emit the immutable Voile pin for an Obelisk FX build, never the upstream feed."""
+"""Emit the immutable Voile pin for an Obelisk build, never the upstream feed."""
 import base64
 import json
 import os
@@ -14,7 +14,7 @@ BRANCH = "dev/dreeam"
 WORKFLOW = ".github/workflows/dev-build.yml"
 
 
-def api(path):
+def api(path, *, allow_missing=False):
     # GitHub-hosted runners share the anonymous rate limit. Keep credentials
     # off the command line (including CalledProcessError) and out of the pin.
     token = os.environ.get("VOILE_TOKEN")
@@ -25,6 +25,8 @@ def api(path):
     result = subprocess.check_output(command, text=True,
                                      input=f"Authorization: Bearer {token}\n" if token else None)
     body, status = result.rsplit("\n", 1)
+    if allow_missing and status == "404":
+        return None
     if status != "200":
         try:
             message = json.loads(body)["message"]
@@ -35,7 +37,7 @@ def api(path):
 
 
 def latest():
-    # Query repository runs: the FX workflow need not exist on the default branch.
+    # Query repository runs: the dev workflow need not exist on the default branch.
     branch = quote(BRANCH, safe="")
     page = 1
     while True:
@@ -53,8 +55,14 @@ def latest():
 def pin(contract):
     run = latest()
     commit = run["head_sha"]
-    tag = f"fx-{run['id']}-{run['run_attempt']}"
-    if api(f"git/ref/tags/{tag}")["object"]["sha"] != commit:
+    suffix = f"{run['id']}-{run['run_attempt']}"
+    tag = f"dreeam-{suffix}"
+    ref = api(f"git/ref/tags/{tag}", allow_missing=True)
+    if ref is None:
+        # The same workflow previously published fx- tags. Never select an older run.
+        tag = f"fx-{suffix}"
+        ref = api(f"git/ref/tags/{tag}")
+    if ref["object"]["sha"] != commit:
         raise ValueError(f"{tag} does not point to {commit}")
     if int(base64.b64decode(api(f"contents/CONTRACT?ref={commit}")["content"])) != contract:
         raise ValueError("The fork runtime contract does not match Obelisk")
@@ -77,4 +85,4 @@ if __name__ == "__main__":
     try:
         print(json.dumps(pin(json.loads(metadata.read_text())["contract"])))
     except (ValueError, KeyError, subprocess.CalledProcessError) as exc:
-        sys.exit(f"Cannot pin Voile FX: {exc}")
+        sys.exit(f"Cannot pin the Voile development runtime: {exc}")

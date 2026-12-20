@@ -41,5 +41,5 @@ test "$(lipo -archs "$app/Contents/MacOS/Obelisk")" = arm64
 test "$(lipo -archs "$app/Contents/Helpers/SteamNative/obelisk-steam-sdk-x86_64")" = x86_64
 
 # Preserve framework symlinks and executable bits across artifact upload.
-ditto -c -k --keepParent "$app" "$out/Obelisk-FX-Dev.zip"
-(cd "$out" && shasum -a 256 Obelisk-FX-Dev.zip > SHA256SUMS)
+ditto -c -k --keepParent "$app" "$out/Obelisk-Dreeam-Dev.zip"
+(cd "$out" && shasum -a 256 Obelisk-Dreeam-Dev.zip > SHA256SUMS)

@@ -40,7 +40,7 @@
 Builds of this fork pin the latest successful [Dreeam-qwq/Voile `dev/dreeam` build](https://github.com/Dreeam-qwq/Voile/actions/workflows/dev-build.yml).
 The app and Steam helper use the same archive, not the upstream Voile feed or a
 separate Wine overlay. A newer runtime is picked up on the next Obelisk build.
-See [building with Voile FX](CONTRIBUTING.md#windows-games-in-development).
+See [building with the Voile development runtime](CONTRIBUTING.md#windows-games-in-development).
 The download links and installation instructions for SpecialOperations below
 describe that fork's binaries, not builds of this branch.
 

@@ -84,7 +84,7 @@ struct BuiltIn {
 fn built_in() -> &'static BuiltIn {
     static VALUE: OnceLock<BuiltIn> = OnceLock::new();
     VALUE.get_or_init(|| {
-        let pin = option_env!("OBELISK_FX_VOILE_PIN");
+        let pin = option_env!("OBELISK_VOILE_PIN").or(option_env!("OBELISK_FX_VOILE_PIN"));
         let built: BuiltIn = serde_json::from_str(pin.unwrap_or(RELEASE)).expect("Voile pin");
         assert_eq!(pin.is_some(), built.fx_commit.is_some(), "missing FX commit");
         built

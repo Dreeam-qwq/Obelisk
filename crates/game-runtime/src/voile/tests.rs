@@ -116,8 +116,8 @@ fn the_checked_in_release_names_its_archive_and_obelisk_s_contract() {
 }
 
 #[tokio::test]
-#[ignore = "requires the resolved OBELISK_FX_VOILE_PIN from the app build"]
-async fn pinned_fx_runtime_ignores_legacy_installs_feeds_and_overlays() {
+#[ignore = "requires the resolved OBELISK_VOILE_PIN from the app build"]
+async fn pinned_dev_runtime_ignores_legacy_installs_feeds_and_overlays() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     let pin = release();
