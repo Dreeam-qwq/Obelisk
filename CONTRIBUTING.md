@@ -66,8 +66,11 @@ build, invalid tag, incompatible contract or missing asset digest stops the
 build. To inspect the selected commit, URL, size and SHA-256, run
 `python3 scripts/pin-voile-fx.py`.
 
-CI resolves the pin once into `build/voile-fx.json`. Local Xcode builds resolve
-it on each build unless you explicitly keep that file. The pin used by both
+CI resolves the pin once into `build/voile-fx.json` with the workflow token.
+If cross-repository reads are restricted, set the optional `VOILE_READ_TOKEN`
+secret with read-only Actions and Contents access to Dreeam-qwq/Voile.
+Local Xcode builds resolve it on each build unless you explicitly keep that
+file. The pin used by both
 binaries is in `build/rust/<configuration>/voile-fx.json`. At installation,
 Obelisk checks the archive digest and the manifest's version, contract and
 Voile commit. A Debug build can use `OBELISK_VOILE_ARCHIVE` for a local copy

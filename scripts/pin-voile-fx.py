@@ -2,6 +2,7 @@
 """Emit the immutable Voile pin for an Obelisk FX build, never the upstream feed."""
 import base64
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -14,10 +15,23 @@ WORKFLOW = ".github/workflows/dev-build.yml"
 
 
 def api(path):
-    return json.loads(subprocess.check_output([
-        "curl", "-fsS", "--retry", "2", "--max-time", "30",
-        f"https://api.github.com/repos/{REPO}/{path}",
-    ]))
+    # GitHub-hosted runners share the anonymous rate limit. Keep credentials
+    # off the command line (including CalledProcessError) and out of the pin.
+    token = os.environ.get("VOILE_TOKEN")
+    command = ["curl", "-sS", "--retry", "2", "--max-time", "30", "--write-out", "\n%{http_code}"]
+    if token:
+        command += ["--header", "@-"]
+    command.append(f"https://api.github.com/repos/{REPO}/{path}")
+    result = subprocess.check_output(command, text=True,
+                                     input=f"Authorization: Bearer {token}\n" if token else None)
+    body, status = result.rsplit("\n", 1)
+    if status != "200":
+        try:
+            message = json.loads(body)["message"]
+        except (ValueError, KeyError, TypeError):
+            message = "Unexpected GitHub response"
+        raise ValueError(f"GitHub API {path}: HTTP {status}: {message}")
+    return json.loads(body)
 
 
 def latest():

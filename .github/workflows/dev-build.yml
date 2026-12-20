@@ -26,6 +26,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Pin the latest successful Dreeam-qwq/Voile dev/dreeam build
+        env:
+          VOILE_TOKEN: ${{ secrets.VOILE_READ_TOKEN || github.token }}
         run: |
           mkdir -p build
           python3 scripts/pin-voile-fx.py > build/voile-fx.json
