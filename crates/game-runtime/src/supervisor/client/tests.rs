@@ -54,6 +54,8 @@ macro_rules! every_storefront {
 }
 every_storefront!(
     a_live_supervisor_or_game_reserves_the_session,
+    a_failure_written_during_the_supervisor_probe_is_not_a_normal_exit,
+    a_helper_admitted_during_the_supervisor_probe_keeps_the_reservation,
     a_starting_helper_or_its_replacement_outlives_its_supervisor,
     a_reused_pid_releases_the_old_game_but_an_exec_replacement_does_not,
     a_failed_inspection_keeps_the_reservation,
@@ -199,6 +201,32 @@ fn a_live_supervisor_or_game_reserves_the_session<P: Sample>() {
         // A refused guard releases both locks it took.
         fixture.settled();
     }
+}
+
+fn a_failure_written_during_the_supervisor_probe_is_not_a_normal_exit<P: Sample>() {
+    let mut fixture = Fixture::<P>::new(Phase::Preparing, None, &[]);
+    let saved = fixture.record.clone();
+    fixture.record.revision += 1;
+    fixture.record.phase = Phase::Failed;
+    fixture.record.failure_reason = Some(FailureReason::Failed);
+    fixture.record.error = Some("fixture.start_failed".into());
+    journal::write(&fixture.sessions, &fixture.record).unwrap();
+
+    let client = fixture.client(inspect_table);
+    assert_eq!(client.observe_saved(saved, None).unwrap(), fixture.record);
+}
+
+fn a_helper_admitted_during_the_supervisor_probe_keeps_the_reservation<P: Sample>() {
+    let mut fixture = Fixture::<P>::new(Phase::Preparing, None, &[process(GAME)]);
+    let saved = fixture.record.clone();
+    fixture.record.revision += 1;
+    fixture.record.starting = Some(starting_process());
+    journal::write(&fixture.sessions, &fixture.record).unwrap();
+
+    let client = fixture.client(inspect_table);
+    let observed = client.observe_saved(saved, None).unwrap();
+    assert!(!observed.finished());
+    assert_eq!(observed.starting, Some(starting_process()));
 }
 
 fn a_starting_helper_or_its_replacement_outlives_its_supervisor<P: Sample>() {

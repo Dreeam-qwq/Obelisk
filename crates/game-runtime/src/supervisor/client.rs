@@ -219,7 +219,15 @@ impl<P: Provider> Client<P> {
         // Only the supervisor writes the journal. A lost supervisor's record
         // is retired in memory, and only while no other supervisor can start.
         let _owner = storage::lock(&self.root, "owner.lock")?;
-        let mut orphan = saved;
+        // The supervisor may have journaled a failure or admitted a game
+        // between our first read and the process probe. Its writes are final
+        // now that we hold owner.lock.
+        let mut orphan = journal::by_id::<Record<P>>(&self.root, &self.id)?
+            .filter(|last| last.revision > saved.revision)
+            .unwrap_or(saved);
+        if orphan.finished() {
+            return Ok(orphan);
+        }
         orphan.reconnecting = false;
         orphan.revision += 1;
         match orphan.liveness(|pid| (self.probe)(&self.helper, pid))? {
